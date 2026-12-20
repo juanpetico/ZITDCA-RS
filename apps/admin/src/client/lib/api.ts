@@ -95,6 +95,12 @@ export function mensajeDeError(e: unknown): string {
       return 'No se encontró. Puede que se haya borrado.';
     case 'patente_duplicada':
       return 'Esa patente ya está registrada.';
+    case 'vehiculo_con_ordenes':
+      return 'No se puede borrar un vehículo con órdenes: guarda su historial. Si se vendió, cambia el dueño.';
+    case 'cliente_con_ordenes':
+      return 'No se puede borrar un cliente con órdenes a su nombre.';
+    case 'elevador_ocupado':
+      return 'Ese elevador está ocupado por otra orden.';
     case 'cliente_con_vehiculos':
       return 'No se puede borrar un cliente que tiene vehículos. Traspásalos o bórralos primero.';
     case 'no_autenticado':

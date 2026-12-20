@@ -206,10 +206,12 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - Nota: un cliente con vehículos no se puede borrar (409). En la Fase 3, impedir borrar un vehículo con órdenes.
 
 ### Fase 3 — Órdenes de trabajo y recepción móvil
-- [ ] Recepción desde el celular: patente → reconoce el cliente; km, combustible, motivo, estado al recibir, elevador
-- [ ] Fotos: compresión en el navegador → subida a R2 con URL firmada → miniaturas
-- [ ] Detalle de la orden: estados, etiqueta "Falta repuesto", ítems, notas internas, bitácora automática
-- [ ] Botón "Avisar por WhatsApp" (`wa.me` con mensaje prellenado, p. ej. "tu auto está listo")
+- [x] Recepción desde el celular: patente → reconoce el cliente; km, combustible, motivo, estado al recibir, elevador (patente nueva: se registra vehículo y dueño ahí mismo; avisa si ya hay una orden abierta)
+- [x] Fotos: compresión en el navegador (1600 px WebP/JPEG + miniatura de 400 px) → R2 → miniaturas
+  - Cambio respecto del plan: en vez de URLs firmadas, las fotos se suben y se sirven **a través del Worker** (`/api/fotos/:id`, con sesión). R2 sigue privado, no hacen falta credenciales S3 y funciona igual con la R2 local de Miniflare. Revisar el costo de CPU al desplegar.
+- [x] Detalle de la orden: estados, etiqueta "Falta repuesto", ítems, notas internas, bitácora automática; elevador único por orden activa (se libera al entregar o cancelar)
+- [x] Botón "Avisar por WhatsApp" (`wa.me` con mensaje prellenado, p. ej. "tu auto está listo")
+- Nota: las órdenes no se borran (se cancelan). Un vehículo o cliente con órdenes no se puede borrar. La orden queda a nombre del dueño que tenía el auto al recibirlo.
 
 ### Fase 4 — Presupuestos y aprobación
 - [ ] Presupuesto con ítems (mano de obra o repuesto), desde una orden o suelto

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { normalizarRut, normalizarTelefono, rutValido } from './formato';
 import { normalizarPatente } from './patente';
 
-const textoOpcional = (max: number) =>
+export const textoOpcional = (max: number) =>
   z
     .string()
     .trim()

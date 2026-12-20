@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Convenciones (PLAN-ADMIN.md §4): IDs tipo ULID en texto, fechas ISO 8601 UTC en texto,
 // montos en pesos enteros. Nada de caja ni de órdenes se borra físicamente.
@@ -91,9 +91,121 @@ export const vehiculos = sqliteTable(
   (t) => [index('vehiculos_cliente_idx').on(t.clienteId)],
 );
 
-export const clientesRelaciones = relations(clientes, ({ many }) => ({ vehiculos: many(vehiculos) }));
-export const vehiculosRelaciones = relations(vehiculos, ({ one }) => ({
+export const ESTADOS_ORDEN = ['recibido', 'presupuesto', 'en_reparacion', 'listo', 'entregado', 'cancelada'] as const;
+
+/**
+ * Órdenes de trabajo. `numero` es correlativo (se muestra como OT-0001). `cliente_id` es el
+ * dueño al momento de recibir el auto: si después se traspasa, la orden sigue siendo suya.
+ * No se borran: se cancelan.
+ */
+export const ordenes = sqliteTable(
+  'ordenes',
+  {
+    id: text('id').primaryKey(),
+    numero: integer('numero').notNull(),
+    vehiculoId: text('vehiculo_id')
+      .notNull()
+      .references(() => vehiculos.id, { onDelete: 'restrict' }),
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id, { onDelete: 'restrict' }),
+    estado: text('estado', { enum: ESTADOS_ORDEN }).notNull().default('recibido'),
+    /** Etiqueta "Falta repuesto": no es un estado, convive con cualquiera. */
+    faltaRepuesto: integer('falta_repuesto', { mode: 'boolean' }).notNull().default(false),
+    km: integer('km'),
+    /** Nivel de combustible en cuartos: 0 (reserva) a 4 (lleno). */
+    combustible: integer('combustible'),
+    motivoCliente: text('motivo_cliente').notNull(),
+    /** JSON `{ danos: string[], nota: string | null }` con el estado al recibir. */
+    estadoRecepcion: text('estado_recepcion', { mode: 'json' }).$type<{ danos: string[]; nota: string | null }>().notNull(),
+    elevador: integer('elevador'),
+    ingresoAt: text('ingreso_at').notNull().default(ahora),
+    entregaEstimadaAt: text('entrega_estimada_at'),
+    entregadoAt: text('entregado_at'),
+    notasInternas: text('notas_internas'),
+    createdAt: text('created_at').notNull().default(ahora),
+    updatedAt: text('updated_at').notNull().default(ahora),
+  },
+  (t) => [
+    uniqueIndex('ordenes_numero_idx').on(t.numero),
+    index('ordenes_estado_idx').on(t.estado),
+    index('ordenes_vehiculo_idx').on(t.vehiculoId),
+    index('ordenes_cliente_idx').on(t.clienteId),
+  ],
+);
+
+/** Ítems de la orden: mano de obra o repuestos. Montos en pesos. */
+export const ordenItems = sqliteTable(
+  'orden_items',
+  {
+    id: text('id').primaryKey(),
+    ordenId: text('orden_id')
+      .notNull()
+      .references(() => ordenes.id, { onDelete: 'cascade' }),
+    tipo: text('tipo', { enum: ['mano_obra', 'repuesto'] }).notNull(),
+    descripcion: text('descripcion').notNull(),
+    cantidad: real('cantidad').notNull(),
+    precioUnitario: integer('precio_unitario').notNull(),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [index('orden_items_orden_idx').on(t.ordenId)],
+);
+
+/** Bitácora de la orden: cambios automáticos (estado, ítems, fotos…) y notas escritas a mano. */
+export const ordenEventos = sqliteTable(
+  'orden_eventos',
+  {
+    id: text('id').primaryKey(),
+    ordenId: text('orden_id')
+      .notNull()
+      .references(() => ordenes.id, { onDelete: 'cascade' }),
+    tipo: text('tipo', {
+      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos'],
+    }).notNull(),
+    texto: text('texto').notNull(),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [index('orden_eventos_orden_idx').on(t.ordenId, t.createdAt)],
+);
+
+/** Fotos en R2 (bucket privado). Se guarda la imagen comprimida y su miniatura. */
+export const fotos = sqliteTable(
+  'fotos',
+  {
+    id: text('id').primaryKey(),
+    ordenId: text('orden_id')
+      .notNull()
+      .references(() => ordenes.id, { onDelete: 'cascade' }),
+    tipo: text('tipo', { enum: ['recepcion', 'antes', 'despues', 'respaldo'] }).notNull(),
+    r2Key: text('r2_key').notNull(),
+    r2KeyMiniatura: text('r2_key_miniatura').notNull(),
+    contentType: text('content_type').notNull(),
+    bytes: integer('bytes').notNull(),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [index('fotos_orden_idx').on(t.ordenId)],
+);
+
+export const clientesRelaciones = relations(clientes, ({ many }) => ({ vehiculos: many(vehiculos), ordenes: many(ordenes) }));
+export const vehiculosRelaciones = relations(vehiculos, ({ one, many }) => ({
   cliente: one(clientes, { fields: [vehiculos.clienteId], references: [clientes.id] }),
+  ordenes: many(ordenes),
+}));
+export const ordenesRelaciones = relations(ordenes, ({ one, many }) => ({
+  vehiculo: one(vehiculos, { fields: [ordenes.vehiculoId], references: [vehiculos.id] }),
+  cliente: one(clientes, { fields: [ordenes.clienteId], references: [clientes.id] }),
+  items: many(ordenItems),
+  eventos: many(ordenEventos),
+  fotos: many(fotos),
+}));
+export const ordenItemsRelaciones = relations(ordenItems, ({ one }) => ({
+  orden: one(ordenes, { fields: [ordenItems.ordenId], references: [ordenes.id] }),
+}));
+export const ordenEventosRelaciones = relations(ordenEventos, ({ one }) => ({
+  orden: one(ordenes, { fields: [ordenEventos.ordenId], references: [ordenes.id] }),
+}));
+export const fotosRelaciones = relations(fotos, ({ one }) => ({
+  orden: one(ordenes, { fields: [fotos.ordenId], references: [ordenes.id] }),
 }));
 
 export type Usuario = typeof usuario.$inferSelect;
@@ -102,3 +214,7 @@ export type IntentoLogin = typeof intentosLogin.$inferSelect;
 export type InicioSesion = typeof iniciosSesion.$inferSelect;
 export type ClienteFila = typeof clientes.$inferSelect;
 export type VehiculoFila = typeof vehiculos.$inferSelect;
+export type OrdenFila = typeof ordenes.$inferSelect;
+export type OrdenItemFila = typeof ordenItems.$inferSelect;
+export type OrdenEventoFila = typeof ordenEventos.$inferSelect;
+export type FotoFila = typeof fotos.$inferSelect;

@@ -34,11 +34,13 @@ export function api(path: string, { method = 'GET', body, cookie, ip, origin = O
   if (origin) headers.set('origin', origin);
   if (cookie) headers.set('cookie', cookie);
   if (ip) headers.set('cf-connecting-ip', ip);
-  if (body !== undefined) headers.set('content-type', 'application/json');
+  // FormData se envía tal cual (multipart); lo demás como JSON.
+  const multipart = body instanceof FormData;
+  if (body !== undefined && !multipart) headers.set('content-type', 'application/json');
   return exports.default.fetch(`${ORIGEN}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
   });
 }
 

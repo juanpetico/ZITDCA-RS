@@ -5,7 +5,6 @@ import {
   Building2Icon,
   CarIcon,
   ChevronRightIcon,
-  ClipboardListIcon,
   MessageCircleIcon,
   PencilIcon,
   PhoneIcon,
@@ -17,6 +16,7 @@ import { z } from 'zod';
 import { VehiculoDialog } from '@/components/clientes/vehiculo-dialog';
 import { Encabezado } from '@/components/encabezado';
 import { FichaCargando, FichaError } from '@/components/estado-carga';
+import { HistorialOrdenes } from '@/components/ordenes/historial';
 import { Patente } from '@/components/patente';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -152,10 +152,7 @@ function Ficha({ cliente: c }: { cliente: ClienteDetalle }) {
         </section>
       </div>
 
-      <section className="flex items-center gap-3 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-        <ClipboardListIcon className="size-5 shrink-0" aria-hidden="true" />
-        El historial de órdenes y pagos de este cliente aparecerá aquí cuando existan las órdenes de trabajo (Fase 3).
-      </section>
+      <HistorialOrdenes clienteId={c.id} />
 
       <VehiculoDialog open={dialogo} onOpenChange={setDialogo} clienteId={c.id} />
     </>

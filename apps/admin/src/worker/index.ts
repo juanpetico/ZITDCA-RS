@@ -6,6 +6,8 @@ import { conDb, requerirSesion, verificarOrigen, type AppEnv } from './middlewar
 import { auth } from './routes/auth';
 import { buscarRoutes } from './routes/buscar';
 import { clientesRoutes } from './routes/clientes';
+import { fotosRoutes, subirFotosRoutes } from './routes/fotos';
+import { ordenesRoutes } from './routes/ordenes';
 import { vehiculosRoutes } from './routes/vehiculos';
 
 /**
@@ -28,8 +30,8 @@ app.use(
 );
 app.use('*', async (c, next) => {
   await next();
-  // Las respuestas de la API nunca se cachean ni se indexan.
-  c.header('Cache-Control', 'no-store');
+  // Las respuestas de la API no se cachean (salvo las fotos, que lo declaran ellas) ni se indexan.
+  if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
   c.header('X-Robots-Tag', 'noindex, nofollow');
 });
 app.use('*', verificarOrigen);
@@ -59,6 +61,9 @@ app.route('/auth', auth);
 app.route('/clientes', clientesRoutes);
 app.route('/vehiculos', vehiculosRoutes);
 app.route('/buscar', buscarRoutes);
+app.route('/ordenes', ordenesRoutes);
+app.route('/ordenes', subirFotosRoutes);
+app.route('/fotos', fotosRoutes);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 

@@ -1,4 +1,4 @@
-import { and, asc, clientes, eq, ne, vehiculos, type Db, type VehiculoFila } from '@zitdcars/db';
+import { and, asc, clientes, eq, ne, ordenes, vehiculos, type Db, type VehiculoFila } from '@zitdcars/db';
 import { normalizarPatente, vehiculoInputSchema, type VehiculoDetalle } from '@zitdcars/shared';
 import { Hono, type Context } from 'hono';
 import { nuevoId } from '../auth/crypto';
@@ -79,13 +79,14 @@ vehiculosRoutes.put('/:id', async (c) => {
   return c.json(await detalleVehiculo(db, eq(vehiculos.id, id)));
 });
 
-// TODO(Fase 3): impedir borrar un vehículo con órdenes de trabajo.
+/** Un vehículo con órdenes no se borra: guarda su historial (si se vendió, se traspasa). */
 vehiculosRoutes.delete('/:id', async (c) => {
-  const borrados = await c
-    .get('db')
-    .delete(vehiculos)
-    .where(eq(vehiculos.id, c.req.param('id')))
-    .returning({ id: vehiculos.id });
+  const db = c.get('db');
+  const id = c.req.param('id');
+  if (await db.query.ordenes.findFirst({ columns: { id: true }, where: eq(ordenes.vehiculoId, id) })) {
+    return c.json({ error: 'vehiculo_con_ordenes' }, 409);
+  }
+  const borrados = await db.delete(vehiculos).where(eq(vehiculos.id, id)).returning({ id: vehiculos.id });
   return borrados.length ? c.body(null, 204) : noEncontrado(c);
 });
 

@@ -5,7 +5,7 @@ import {
   ArrowLeftRightIcon,
   Building2Icon,
   ChevronRightIcon,
-  ClipboardListIcon,
+  ClipboardPlusIcon,
   MessageCircleIcon,
   PencilIcon,
   Trash2Icon,
@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { TraspasarDialog } from '@/components/clientes/traspasar-dialog';
 import { VehiculoDialog } from '@/components/clientes/vehiculo-dialog';
 import { FichaCargando, FichaError } from '@/components/estado-carga';
+import { HistorialOrdenes } from '@/components/ordenes/historial';
 import { Patente } from '@/components/patente';
 import {
   AlertDialog,
@@ -67,6 +68,11 @@ function Ficha({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2.5">
+          <Button asChild>
+            <Link to="/ordenes/nueva" search={{ vehiculoId: v.id }}>
+              <ClipboardPlusIcon aria-hidden="true" /> Recibir
+            </Link>
+          </Button>
           <Button variant="secondary" onClick={() => setEditar(true)}>
             <PencilIcon aria-hidden="true" /> Editar
           </Button>
@@ -121,18 +127,7 @@ function Ficha({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
           </section>
         </div>
 
-        <section aria-labelledby="historial" className="flex flex-col gap-3 rounded-xl border border-sidebar-border bg-card p-5">
-          <h2 id="historial" className="font-heading text-lg font-semibold tracking-wide">
-            Historial
-          </h2>
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-10 text-center">
-            <ClipboardListIcon className="size-7 text-muted-foreground" aria-hidden="true" />
-            <p className="text-sm font-semibold">Todavía no hay trabajos registrados</p>
-            <p className="max-w-sm text-[13px] text-muted-foreground">
-              Las órdenes de trabajo, kilometrajes y fotos de este vehículo aparecerán aquí (Fase 3).
-            </p>
-          </div>
-        </section>
+        <HistorialOrdenes vehiculoId={v.id} />
       </div>
 
       <BorrarVehiculo vehiculo={v} />
@@ -157,7 +152,7 @@ function BorrarVehiculo({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
         <AlertDialogHeader>
           <AlertDialogTitle>¿Borrar {formatearPatente(v.patente)}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Se borra definitivamente. Si el auto se vendió, mejor usa “Cambiar dueño” para conservar su historial.
+            Se borra definitivamente. Solo es posible si no tiene órdenes. Si el auto se vendió, usa “Cambiar dueño”.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

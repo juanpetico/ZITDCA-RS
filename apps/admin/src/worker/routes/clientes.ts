@@ -6,6 +6,7 @@ import {
   eq,
   inArray,
   or,
+  ordenes,
   sql,
   vehiculos,
   type ClienteFila,
@@ -167,6 +168,10 @@ clientesRoutes.delete('/:id', async (c) => {
   const id = c.req.param('id');
   const [conAutos] = await db.select({ n: count() }).from(vehiculos).where(eq(vehiculos.clienteId, id));
   if ((conAutos?.n ?? 0) > 0) return c.json({ error: 'cliente_con_vehiculos' }, 409);
+  // Puede no tener vehículos (los traspasó) pero sí órdenes antiguas a su nombre.
+  if (await db.query.ordenes.findFirst({ columns: { id: true }, where: eq(ordenes.clienteId, id) })) {
+    return c.json({ error: 'cliente_con_ordenes' }, 409);
+  }
   const borrados = await db.delete(clientes).where(eq(clientes.id, id)).returning({ id: clientes.id });
   if (borrados.length === 0) return noEncontrado(c);
   return c.body(null, 204);
