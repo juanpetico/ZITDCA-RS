@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FRASE, USUARIO, api, cookieDe, crearUsuario, login } from './helpers';
 
@@ -216,5 +216,26 @@ describe('rutas públicas', () => {
     expect(res.headers.get('strict-transport-security')).toContain('max-age=31536000');
     expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+});
+
+describe('cookie en la red local (celular por http://<IP>)', () => {
+  it('por HTTP con IP usa una cookie sin Secure y la sesión funciona', async () => {
+    await crearUsuario();
+    const base = 'http://192.168.1.50:5173';
+    const res = await exports.default.fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json', 'cf-connecting-ip': '10.9.0.1' },
+      body: JSON.stringify({ username: USUARIO, password: FRASE, remember: true }),
+    });
+    expect(res.status).toBe(200);
+    const set = res.headers.get('set-cookie') ?? '';
+    expect(set).toMatch(/^zr_sid=/);
+    expect(set).not.toContain('Secure');
+    const cookie = set.split(';')[0]!;
+    const me = await exports.default.fetch(`${base}/api/auth/me`, { headers: { cookie } });
+    expect(me.status).toBe(200);
+    // La cookie sin prefijo no sirve en localhost: ahí solo vale __Host-zr_sid.
+    expect((await api('/api/auth/me', { cookie })).status).toBe(401);
   });
 });

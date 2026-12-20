@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // Escucha en todas las interfaces para probar el admin desde el celular en la misma Wi-Fi
+  // (http://<IP del PC>:5173). Windows solo lo deja pasar si la red es Privada y hay regla en el firewall.
+  server: { host: true },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src/client', import.meta.url)) },
   },

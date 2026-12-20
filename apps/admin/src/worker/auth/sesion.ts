@@ -1,6 +1,7 @@
 import { eq, lt, sesiones, type Db, type Sesion } from '@zitdcars/db';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import type { AppEnv } from '../middleware';
 import { nuevoId, randomToken, sha256Hex } from './crypto';
 
 /** Se envía como `__Host-zr_sid`: obliga Secure, Path=/ y sin Domain. */
@@ -61,15 +62,27 @@ export async function borrarSesionesVencidas(db: Db) {
   await db.delete(sesiones).where(lt(sesiones.expiresAt, new Date().toISOString()));
 }
 
-export function leerCookieSesion(c: Context): string | undefined {
-  return getCookie(c, COOKIE, 'host');
+/**
+ * Solo en local: si se entra por HTTP con la IP del PC (p. ej. desde el celular en la misma Wi-Fi),
+ * el navegador rechaza las cookies Secure y `__Host-`. En ese caso se usa una cookie normal.
+ * En staging y producción (siempre HTTPS) nunca aplica.
+ */
+function cookieLocalInsegura(c: Context<AppEnv>): boolean {
+  if (c.env.APP_ENV !== 'local') return false;
+  const url = new URL(c.req.url);
+  return url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
 }
 
-export function escribirCookieSesion(c: Context, token: string, sesion: Pick<Sesion, 'persistente' | 'expiresAt'>) {
+export function leerCookieSesion(c: Context<AppEnv>): string | undefined {
+  return cookieLocalInsegura(c) ? getCookie(c, COOKIE) : getCookie(c, COOKIE, 'host');
+}
+
+export function escribirCookieSesion(c: Context<AppEnv>, token: string, sesion: Pick<Sesion, 'persistente' | 'expiresAt'>) {
+  const insegura = cookieLocalInsegura(c);
   setCookie(c, COOKIE, token, {
-    prefix: 'host',
+    ...(insegura ? {} : { prefix: 'host' as const }),
     httpOnly: true,
-    secure: true,
+    secure: !insegura,
     sameSite: 'Lax',
     path: '/',
     // Sin "mantener sesión" la cookie muere al cerrar el navegador (y en el servidor a las 12 h).
@@ -77,6 +90,7 @@ export function escribirCookieSesion(c: Context, token: string, sesion: Pick<Ses
   });
 }
 
-export function borrarCookieSesion(c: Context) {
-  deleteCookie(c, COOKIE, { prefix: 'host', path: '/', secure: true });
+export function borrarCookieSesion(c: Context<AppEnv>) {
+  if (cookieLocalInsegura(c)) deleteCookie(c, COOKIE, { path: '/' });
+  else deleteCookie(c, COOKIE, { prefix: 'host', path: '/', secure: true });
 }
