@@ -103,6 +103,18 @@ export function mensajeDeError(e: unknown): string {
       return 'Ese elevador está ocupado por otra orden.';
     case 'cliente_con_vehiculos':
       return 'No se puede borrar un cliente que tiene vehículos. Traspásalos o bórralos primero.';
+    case 'presupuesto_decidido':
+      return 'Este presupuesto ya fue respondido: no se puede cambiar.';
+    case 'presupuesto_vacio':
+      return 'Agrega al menos un ítem al presupuesto.';
+    case 'presupuesto_enviado':
+      return 'Solo se puede borrar un presupuesto que no se ha enviado.';
+    case 'enlace_invalido':
+      return 'Este link no es válido. Puede que el taller haya enviado uno más nuevo.';
+    case 'enlace_vencido':
+      return 'Este link venció. Pide al taller que te envíe uno nuevo.';
+    case 'demasiadas_solicitudes':
+      return 'Demasiadas solicitudes seguidas. Espera unos minutos e intenta de nuevo.';
     case 'no_autenticado':
       return 'Tu sesión terminó. Vuelve a iniciar sesión.';
     default:

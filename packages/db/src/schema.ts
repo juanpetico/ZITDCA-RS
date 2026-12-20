@@ -160,7 +160,7 @@ export const ordenEventos = sqliteTable(
       .notNull()
       .references(() => ordenes.id, { onDelete: 'cascade' }),
     tipo: text('tipo', {
-      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos'],
+      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos', 'presupuesto'],
     }).notNull(),
     texto: text('texto').notNull(),
     createdAt: text('created_at').notNull().default(ahora),
@@ -186,7 +186,87 @@ export const fotos = sqliteTable(
   (t) => [index('fotos_orden_idx').on(t.ordenId)],
 );
 
-export const clientesRelaciones = relations(clientes, ({ many }) => ({ vehiculos: many(vehiculos), ordenes: many(ordenes) }));
+export const ESTADOS_PRESUPUESTO = ['borrador', 'enviado', 'aprobado', 'aprobado_parcial', 'rechazado'] as const;
+
+/**
+ * Presupuestos (P-0001). Desde una orden o sueltos (solo cliente y, opcionalmente, vehículo).
+ * El total se calcula de los ítems. Del link público solo se guarda el hash del token.
+ */
+export const presupuestos = sqliteTable(
+  'presupuestos',
+  {
+    id: text('id').primaryKey(),
+    numero: integer('numero').notNull(),
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id, { onDelete: 'restrict' }),
+    vehiculoId: text('vehiculo_id').references(() => vehiculos.id, { onDelete: 'restrict' }),
+    ordenId: text('orden_id').references(() => ordenes.id, { onDelete: 'restrict' }),
+    estado: text('estado', { enum: ESTADOS_PRESUPUESTO }).notNull().default('borrador'),
+    /** Texto que ve el cliente: condiciones, validez, garantía. */
+    notas: text('notas'),
+    tokenHash: text('token_hash'),
+    tokenExpiraAt: text('token_expira_at'),
+    enviadoAt: text('enviado_at'),
+    decididoAt: text('decidido_at'),
+    createdAt: text('created_at').notNull().default(ahora),
+    updatedAt: text('updated_at').notNull().default(ahora),
+  },
+  (t) => [
+    uniqueIndex('presupuestos_numero_idx').on(t.numero),
+    uniqueIndex('presupuestos_token_idx').on(t.tokenHash),
+    index('presupuestos_orden_idx').on(t.ordenId),
+    index('presupuestos_cliente_idx').on(t.clienteId),
+    index('presupuestos_estado_idx').on(t.estado),
+  ],
+);
+
+/** Ítems del presupuesto. `aprobado` queda en null hasta que el cliente decide. */
+export const presupuestoItems = sqliteTable(
+  'presupuesto_items',
+  {
+    id: text('id').primaryKey(),
+    presupuestoId: text('presupuesto_id')
+      .notNull()
+      .references(() => presupuestos.id, { onDelete: 'cascade' }),
+    tipo: text('tipo', { enum: ['mano_obra', 'repuesto'] }).notNull(),
+    descripcion: text('descripcion').notNull(),
+    cantidad: real('cantidad').notNull(),
+    precioUnitario: integer('precio_unitario').notNull(),
+    aprobado: integer('aprobado', { mode: 'boolean' }),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [index('presupuesto_items_presupuesto_idx').on(t.presupuestoId)],
+);
+
+/** Decisión del cliente: por el link o registrada a mano (con respaldo opcional en R2). */
+export const aprobaciones = sqliteTable(
+  'aprobaciones',
+  {
+    id: text('id').primaryKey(),
+    presupuestoId: text('presupuesto_id')
+      .notNull()
+      .references(() => presupuestos.id, { onDelete: 'cascade' }),
+    decision: text('decision', { enum: ['aprobado', 'aprobado_parcial', 'rechazado'] }).notNull(),
+    medio: text('medio', { enum: ['link', 'presencial', 'llamada', 'whatsapp'] }).notNull(),
+    fecha: text('fecha').notNull(),
+    nota: text('nota'),
+    respaldoR2Key: text('respaldo_r2_key'),
+    /** Navegador del cliente cuando responde por el link (respaldo de quién aprobó). */
+    userAgent: text('user_agent'),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [index('aprobaciones_presupuesto_idx').on(t.presupuestoId)],
+);
+
+/** Rate limit de ventana fija para rutas públicas (clave = ruta + IP). */
+export const limitesUso = sqliteTable('limites_uso', {
+  clave: text('clave').primaryKey(),
+  conteo: integer('conteo').notNull(),
+  ventanaInicio: text('ventana_inicio').notNull(),
+});
+
+export const clientesRelaciones = relations(clientes, ({ many }) => ({ vehiculos: many(vehiculos), ordenes: many(ordenes), presupuestos: many(presupuestos) }));
 export const vehiculosRelaciones = relations(vehiculos, ({ one, many }) => ({
   cliente: one(clientes, { fields: [vehiculos.clienteId], references: [clientes.id] }),
   ordenes: many(ordenes),
@@ -197,6 +277,20 @@ export const ordenesRelaciones = relations(ordenes, ({ one, many }) => ({
   items: many(ordenItems),
   eventos: many(ordenEventos),
   fotos: many(fotos),
+  presupuestos: many(presupuestos),
+}));
+export const presupuestosRelaciones = relations(presupuestos, ({ one, many }) => ({
+  cliente: one(clientes, { fields: [presupuestos.clienteId], references: [clientes.id] }),
+  vehiculo: one(vehiculos, { fields: [presupuestos.vehiculoId], references: [vehiculos.id] }),
+  orden: one(ordenes, { fields: [presupuestos.ordenId], references: [ordenes.id] }),
+  items: many(presupuestoItems),
+  aprobaciones: many(aprobaciones),
+}));
+export const presupuestoItemsRelaciones = relations(presupuestoItems, ({ one }) => ({
+  presupuesto: one(presupuestos, { fields: [presupuestoItems.presupuestoId], references: [presupuestos.id] }),
+}));
+export const aprobacionesRelaciones = relations(aprobaciones, ({ one }) => ({
+  presupuesto: one(presupuestos, { fields: [aprobaciones.presupuestoId], references: [presupuestos.id] }),
 }));
 export const ordenItemsRelaciones = relations(ordenItems, ({ one }) => ({
   orden: one(ordenes, { fields: [ordenItems.ordenId], references: [ordenes.id] }),
@@ -218,3 +312,6 @@ export type OrdenFila = typeof ordenes.$inferSelect;
 export type OrdenItemFila = typeof ordenItems.$inferSelect;
 export type OrdenEventoFila = typeof ordenEventos.$inferSelect;
 export type FotoFila = typeof fotos.$inferSelect;
+export type PresupuestoFila = typeof presupuestos.$inferSelect;
+export type PresupuestoItemFila = typeof presupuestoItems.$inferSelect;
+export type AprobacionFila = typeof aprobaciones.$inferSelect;

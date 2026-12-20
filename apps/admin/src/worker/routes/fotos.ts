@@ -3,6 +3,7 @@ import { tipoFotoSchema, type TipoFoto } from '@zitdcars/shared';
 import { Hono } from 'hono';
 import { nuevoId } from '../auth/crypto';
 import { noEncontrado } from '../lib/http';
+import { extension, tipoImagen } from '../lib/imagen';
 import type { AppEnv } from '../middleware';
 import { detalleOrden } from './ordenes';
 
@@ -15,14 +16,6 @@ import { detalleOrden } from './ordenes';
 const MAX_FOTO = 4 * 1024 * 1024;
 const MAX_MINIATURA = 512 * 1024;
 const NOMBRE_TIPO: Record<TipoFoto, string> = { recepcion: 'recepción', antes: 'antes', despues: 'después', respaldo: 'respaldo' };
-
-/** Reconoce JPEG o WebP por sus primeros bytes (no se confía en el content-type del navegador). */
-function tipoImagen(bytes: Uint8Array): 'image/jpeg' | 'image/webp' | null {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  const ascii = (a: number, b: number) => String.fromCharCode(...bytes.subarray(a, b));
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
-  return null;
-}
 
 const invalida = (mensaje: string) => ({ error: 'datos_invalidos', campos: { foto: mensaje } });
 
@@ -48,15 +41,13 @@ subirFotosRoutes.post('/:id/fotos', async (c) => {
   if (foto.size > MAX_FOTO || miniatura.size > MAX_MINIATURA) return c.json(invalida('La foto es demasiado grande'), 413);
 
   const [bytesFoto, bytesMin] = await Promise.all([foto.arrayBuffer(), miniatura.arrayBuffer()]);
-  const contentType = tipoImagen(new Uint8Array(bytesFoto, 0, Math.min(16, bytesFoto.byteLength)));
-  const contentTypeMin = tipoImagen(new Uint8Array(bytesMin, 0, Math.min(16, bytesMin.byteLength)));
+  const contentType = tipoImagen(bytesFoto);
+  const contentTypeMin = tipoImagen(bytesMin);
   if (!contentType || !contentTypeMin) return c.json(invalida('Solo se aceptan fotos JPEG o WebP'), 415);
 
   const id = nuevoId();
-  const ext = contentType === 'image/webp' ? 'webp' : 'jpg';
-  const extMin = contentTypeMin === 'image/webp' ? 'webp' : 'jpg';
-  const r2Key = `ordenes/${ordenId}/${id}.${ext}`;
-  const r2KeyMiniatura = `ordenes/${ordenId}/${id}_min.${extMin}`;
+  const r2Key = `ordenes/${ordenId}/${id}.${extension(contentType)}`;
+  const r2KeyMiniatura = `ordenes/${ordenId}/${id}_min.${extension(contentTypeMin)}`;
 
   await Promise.all([
     c.env.FOTOS.put(r2Key, bytesFoto, { httpMetadata: { contentType } }),

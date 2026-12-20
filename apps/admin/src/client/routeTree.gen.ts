@@ -16,13 +16,15 @@ import { Route as AppAgendaRouteImport } from './routes/_app/agenda'
 import { Route as AppAjustesRouteImport } from './routes/_app/ajustes'
 import { Route as AppCajaRouteImport } from './routes/_app/caja'
 import { Route as AppInformesRouteImport } from './routes/_app/informes'
-import { Route as AppPresupuestosRouteImport } from './routes/_app/presupuestos'
 import { Route as AppRepuestosRouteImport } from './routes/_app/repuestos'
+import { Route as PTokenRouteImport } from './routes/p/$token'
 import { Route as AppClientesIndexRouteImport } from './routes/_app/clientes/index'
 import { Route as AppClientesNuevoRouteImport } from './routes/_app/clientes/nuevo'
 import { Route as AppOrdenesIndexRouteImport } from './routes/_app/ordenes/index'
 import { Route as AppOrdenesOrdenIdRouteImport } from './routes/_app/ordenes/$ordenId'
 import { Route as AppOrdenesNuevaRouteImport } from './routes/_app/ordenes/nueva'
+import { Route as AppPresupuestosIndexRouteImport } from './routes/_app/presupuestos/index'
+import { Route as AppPresupuestosPresupuestoIdRouteImport } from './routes/_app/presupuestos/$presupuestoId'
 import { Route as AppVehiculosVehiculoIdRouteImport } from './routes/_app/vehiculos/$vehiculoId'
 import { Route as AppClientesClienteIdIndexRouteImport } from './routes/_app/clientes/$clienteId/index'
 import { Route as AppClientesClienteIdEditarRouteImport } from './routes/_app/clientes/$clienteId/editar'
@@ -61,15 +63,15 @@ const AppInformesRoute = AppInformesRouteImport.update({
   path: '/informes',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPresupuestosRoute = AppPresupuestosRouteImport.update({
-  id: '/presupuestos',
-  path: '/presupuestos',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppRepuestosRoute = AppRepuestosRouteImport.update({
   id: '/repuestos',
   path: '/repuestos',
   getParentRoute: () => AppRoute,
+} as any)
+const PTokenRoute = PTokenRouteImport.update({
+  id: '/p/$token',
+  path: '/p/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppClientesIndexRoute = AppClientesIndexRouteImport.update({
   id: '/clientes/',
@@ -96,6 +98,17 @@ const AppOrdenesNuevaRoute = AppOrdenesNuevaRouteImport.update({
   path: '/ordenes/nueva',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPresupuestosIndexRoute = AppPresupuestosIndexRouteImport.update({
+  id: '/presupuestos/',
+  path: '/presupuestos/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPresupuestosPresupuestoIdRoute =
+  AppPresupuestosPresupuestoIdRouteImport.update({
+    id: '/presupuestos/$presupuestoId',
+    path: '/presupuestos/$presupuestoId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppVehiculosVehiculoIdRoute = AppVehiculosVehiculoIdRouteImport.update({
   id: '/vehiculos/$vehiculoId',
   path: '/vehiculos/$vehiculoId',
@@ -121,14 +134,16 @@ export interface FileRoutesByFullPath {
   '/ajustes': typeof AppAjustesRoute
   '/caja': typeof AppCajaRoute
   '/informes': typeof AppInformesRoute
-  '/presupuestos': typeof AppPresupuestosRoute
   '/repuestos': typeof AppRepuestosRoute
+  '/p/$token': typeof PTokenRoute
   '/clientes/nuevo': typeof AppClientesNuevoRoute
   '/ordenes/$ordenId': typeof AppOrdenesOrdenIdRoute
   '/ordenes/nueva': typeof AppOrdenesNuevaRoute
+  '/presupuestos/$presupuestoId': typeof AppPresupuestosPresupuestoIdRoute
   '/vehiculos/$vehiculoId': typeof AppVehiculosVehiculoIdRoute
   '/clientes/': typeof AppClientesIndexRoute
   '/ordenes/': typeof AppOrdenesIndexRoute
+  '/presupuestos/': typeof AppPresupuestosIndexRoute
   '/clientes/$clienteId/editar': typeof AppClientesClienteIdEditarRoute
   '/clientes/$clienteId/': typeof AppClientesClienteIdIndexRoute
 }
@@ -138,15 +153,17 @@ export interface FileRoutesByTo {
   '/ajustes': typeof AppAjustesRoute
   '/caja': typeof AppCajaRoute
   '/informes': typeof AppInformesRoute
-  '/presupuestos': typeof AppPresupuestosRoute
   '/repuestos': typeof AppRepuestosRoute
+  '/p/$token': typeof PTokenRoute
   '/': typeof AppIndexRoute
   '/clientes/nuevo': typeof AppClientesNuevoRoute
   '/ordenes/$ordenId': typeof AppOrdenesOrdenIdRoute
   '/ordenes/nueva': typeof AppOrdenesNuevaRoute
+  '/presupuestos/$presupuestoId': typeof AppPresupuestosPresupuestoIdRoute
   '/vehiculos/$vehiculoId': typeof AppVehiculosVehiculoIdRoute
   '/clientes': typeof AppClientesIndexRoute
   '/ordenes': typeof AppOrdenesIndexRoute
+  '/presupuestos': typeof AppPresupuestosIndexRoute
   '/clientes/$clienteId/editar': typeof AppClientesClienteIdEditarRoute
   '/clientes/$clienteId': typeof AppClientesClienteIdIndexRoute
 }
@@ -158,15 +175,17 @@ export interface FileRoutesById {
   '/_app/ajustes': typeof AppAjustesRoute
   '/_app/caja': typeof AppCajaRoute
   '/_app/informes': typeof AppInformesRoute
-  '/_app/presupuestos': typeof AppPresupuestosRoute
   '/_app/repuestos': typeof AppRepuestosRoute
+  '/p/$token': typeof PTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/clientes/nuevo': typeof AppClientesNuevoRoute
   '/_app/ordenes/$ordenId': typeof AppOrdenesOrdenIdRoute
   '/_app/ordenes/nueva': typeof AppOrdenesNuevaRoute
+  '/_app/presupuestos/$presupuestoId': typeof AppPresupuestosPresupuestoIdRoute
   '/_app/vehiculos/$vehiculoId': typeof AppVehiculosVehiculoIdRoute
   '/_app/clientes/': typeof AppClientesIndexRoute
   '/_app/ordenes/': typeof AppOrdenesIndexRoute
+  '/_app/presupuestos/': typeof AppPresupuestosIndexRoute
   '/_app/clientes/$clienteId/editar': typeof AppClientesClienteIdEditarRoute
   '/_app/clientes/$clienteId/': typeof AppClientesClienteIdIndexRoute
 }
@@ -179,14 +198,16 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/caja'
     | '/informes'
-    | '/presupuestos'
     | '/repuestos'
+    | '/p/$token'
     | '/clientes/nuevo'
     | '/ordenes/$ordenId'
     | '/ordenes/nueva'
+    | '/presupuestos/$presupuestoId'
     | '/vehiculos/$vehiculoId'
     | '/clientes/'
     | '/ordenes/'
+    | '/presupuestos/'
     | '/clientes/$clienteId/editar'
     | '/clientes/$clienteId/'
   fileRoutesByTo: FileRoutesByTo
@@ -196,15 +217,17 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/caja'
     | '/informes'
-    | '/presupuestos'
     | '/repuestos'
+    | '/p/$token'
     | '/'
     | '/clientes/nuevo'
     | '/ordenes/$ordenId'
     | '/ordenes/nueva'
+    | '/presupuestos/$presupuestoId'
     | '/vehiculos/$vehiculoId'
     | '/clientes'
     | '/ordenes'
+    | '/presupuestos'
     | '/clientes/$clienteId/editar'
     | '/clientes/$clienteId'
   id:
@@ -215,15 +238,17 @@ export interface FileRouteTypes {
     | '/_app/ajustes'
     | '/_app/caja'
     | '/_app/informes'
-    | '/_app/presupuestos'
     | '/_app/repuestos'
+    | '/p/$token'
     | '/_app/'
     | '/_app/clientes/nuevo'
     | '/_app/ordenes/$ordenId'
     | '/_app/ordenes/nueva'
+    | '/_app/presupuestos/$presupuestoId'
     | '/_app/vehiculos/$vehiculoId'
     | '/_app/clientes/'
     | '/_app/ordenes/'
+    | '/_app/presupuestos/'
     | '/_app/clientes/$clienteId/editar'
     | '/_app/clientes/$clienteId/'
   fileRoutesById: FileRoutesById
@@ -231,6 +256,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PTokenRoute: typeof PTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -284,19 +310,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInformesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/presupuestos': {
-      id: '/_app/presupuestos'
-      path: '/presupuestos'
-      fullPath: '/presupuestos'
-      preLoaderRoute: typeof AppPresupuestosRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/repuestos': {
       id: '/_app/repuestos'
       path: '/repuestos'
       fullPath: '/repuestos'
       preLoaderRoute: typeof AppRepuestosRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/p/$token': {
+      id: '/p/$token'
+      path: '/p/$token'
+      fullPath: '/p/$token'
+      preLoaderRoute: typeof PTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/clientes/': {
       id: '/_app/clientes/'
@@ -333,6 +359,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrdenesNuevaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/presupuestos/': {
+      id: '/_app/presupuestos/'
+      path: '/presupuestos'
+      fullPath: '/presupuestos/'
+      preLoaderRoute: typeof AppPresupuestosIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/presupuestos/$presupuestoId': {
+      id: '/_app/presupuestos/$presupuestoId'
+      path: '/presupuestos/$presupuestoId'
+      fullPath: '/presupuestos/$presupuestoId'
+      preLoaderRoute: typeof AppPresupuestosPresupuestoIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/vehiculos/$vehiculoId': {
       id: '/_app/vehiculos/$vehiculoId'
       path: '/vehiculos/$vehiculoId'
@@ -362,15 +402,16 @@ interface AppRouteChildren {
   AppAjustesRoute: typeof AppAjustesRoute
   AppCajaRoute: typeof AppCajaRoute
   AppInformesRoute: typeof AppInformesRoute
-  AppPresupuestosRoute: typeof AppPresupuestosRoute
   AppRepuestosRoute: typeof AppRepuestosRoute
   AppIndexRoute: typeof AppIndexRoute
   AppClientesNuevoRoute: typeof AppClientesNuevoRoute
   AppOrdenesOrdenIdRoute: typeof AppOrdenesOrdenIdRoute
   AppOrdenesNuevaRoute: typeof AppOrdenesNuevaRoute
+  AppPresupuestosPresupuestoIdRoute: typeof AppPresupuestosPresupuestoIdRoute
   AppVehiculosVehiculoIdRoute: typeof AppVehiculosVehiculoIdRoute
   AppClientesIndexRoute: typeof AppClientesIndexRoute
   AppOrdenesIndexRoute: typeof AppOrdenesIndexRoute
+  AppPresupuestosIndexRoute: typeof AppPresupuestosIndexRoute
   AppClientesClienteIdEditarRoute: typeof AppClientesClienteIdEditarRoute
   AppClientesClienteIdIndexRoute: typeof AppClientesClienteIdIndexRoute
 }
@@ -380,15 +421,16 @@ const AppRouteChildren: AppRouteChildren = {
   AppAjustesRoute: AppAjustesRoute,
   AppCajaRoute: AppCajaRoute,
   AppInformesRoute: AppInformesRoute,
-  AppPresupuestosRoute: AppPresupuestosRoute,
   AppRepuestosRoute: AppRepuestosRoute,
   AppIndexRoute: AppIndexRoute,
   AppClientesNuevoRoute: AppClientesNuevoRoute,
   AppOrdenesOrdenIdRoute: AppOrdenesOrdenIdRoute,
   AppOrdenesNuevaRoute: AppOrdenesNuevaRoute,
+  AppPresupuestosPresupuestoIdRoute: AppPresupuestosPresupuestoIdRoute,
   AppVehiculosVehiculoIdRoute: AppVehiculosVehiculoIdRoute,
   AppClientesIndexRoute: AppClientesIndexRoute,
   AppOrdenesIndexRoute: AppOrdenesIndexRoute,
+  AppPresupuestosIndexRoute: AppPresupuestosIndexRoute,
   AppClientesClienteIdEditarRoute: AppClientesClienteIdEditarRoute,
   AppClientesClienteIdIndexRoute: AppClientesClienteIdIndexRoute,
 }
@@ -398,6 +440,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  PTokenRoute: PTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

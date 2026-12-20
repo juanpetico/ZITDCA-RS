@@ -17,7 +17,7 @@ export function FichaCargando() {
 }
 
 /** Error al cargar una ficha: 404 con salida a la lista, o el mensaje del error. */
-export function FichaError({ error, volverA, textoVolver }: { error: unknown; volverA: '/clientes' | '/ordenes'; textoVolver: string }) {
+export function FichaError({ error, volverA, textoVolver }: { error: unknown; volverA: '/clientes' | '/ordenes' | '/presupuestos'; textoVolver: string }) {
   const noExiste = error instanceof ApiError && error.status === 404;
   const Icono = noExiste ? SearchXIcon : TriangleAlertIcon;
   return (

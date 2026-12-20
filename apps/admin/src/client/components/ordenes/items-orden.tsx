@@ -1,6 +1,7 @@
-import { formatearCLP, ordenItemInputSchema, type OrdenDetalle, type OrdenItem, type TipoItem } from '@zitdcars/shared';
-import { Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, WrenchIcon, PackageIcon } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { formatearCLP, ordenItemInputSchema, type OrdenDetalle, type OrdenItemInput, type TipoItem } from '@zitdcars/shared';
+import type { UseMutationResult } from '@tanstack/react-query';
+import { CheckIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, WrenchIcon, PackageIcon, XIcon } from 'lucide-react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { erroresZod } from '@/components/campo';
 import { Button } from '@/components/ui/button';
@@ -11,78 +12,139 @@ import { cn } from '@/lib/utils';
 
 const NOMBRE_TIPO: Record<TipoItem, string> = { mano_obra: 'Mano de obra', repuesto: 'Repuesto' };
 
-/** Ítems de la orden con su total. Los presupuestos (Fase 4) también llenarán esta lista. */
+export const NOMBRE_TIPO_ITEM = NOMBRE_TIPO;
+
+/** Lo mínimo que necesita el editor: sirve para ítems de orden y de presupuesto. */
+export interface ItemEditable {
+  id: string;
+  tipo: TipoItem;
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+  /** Solo presupuestos: null = sin decidir. */
+  aprobado?: boolean | null;
+}
+
+type GuardarItem = UseMutationResult<unknown, Error, OrdenItemInput & { itemId?: string }>;
+type QuitarItem = UseMutationResult<unknown, Error, string>;
+
+const subtotal = (items: ItemEditable[]) => Math.round(items.reduce((s, i) => s + i.cantidad * i.precioUnitario, 0));
+
+/** Ítems de la orden con su total. Los presupuestos aprobados también suman aquí. */
 export function ItemsOrden({ orden }: { orden: OrdenDetalle }) {
+  return (
+    <EditorItems
+      titulo="Trabajos y repuestos"
+      items={orden.items}
+      total={orden.total}
+      guardar={useGuardarItem(orden.id)}
+      quitar={useQuitarItem(orden.id)}
+      vacio="Sin ítems. Agrega la mano de obra y los repuestos a medida que se definen, o haz un presupuesto."
+    />
+  );
+}
+
+/**
+ * Lista editable de mano de obra y repuestos con subtotales.
+ * Sin `editable` es de solo lectura y muestra qué se aprobó (presupuestos ya respondidos).
+ */
+export function EditorItems({
+  titulo,
+  items,
+  total,
+  guardar,
+  quitar,
+  vacio,
+  editable = true,
+  pie,
+}: {
+  titulo: string;
+  items: ItemEditable[];
+  total: number;
+  guardar: GuardarItem;
+  quitar: QuitarItem;
+  vacio: string;
+  editable?: boolean;
+  pie?: ReactNode;
+}) {
   const [editando, setEditando] = useState<string | 'nuevo' | null>(null);
-  const quitar = useQuitarItem(orden.id);
-  const manoObra = orden.items.filter((i) => i.tipo === 'mano_obra');
-  const repuestos = orden.items.filter((i) => i.tipo === 'repuesto');
-  const subtotal = (items: OrdenItem[]) => Math.round(items.reduce((s, i) => s + i.cantidad * i.precioUnitario, 0));
+  const manoObra = items.filter((i) => i.tipo === 'mano_obra');
+  const repuestos = items.filter((i) => i.tipo === 'repuesto');
 
   return (
     <section aria-labelledby="items" className="flex flex-col gap-3 rounded-xl border border-sidebar-border bg-card p-4 md:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="items" className="font-heading text-lg font-semibold tracking-wide">
-          Trabajos y repuestos
+          {titulo}
         </h2>
-        {editando !== 'nuevo' && (
+        {editable && editando !== 'nuevo' && (
           <Button size="sm" onClick={() => setEditando('nuevo')}>
             <PlusIcon aria-hidden="true" /> Agregar
           </Button>
         )}
       </div>
 
-      {orden.items.length === 0 && editando !== 'nuevo' && (
-        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          Sin ítems. Agrega la mano de obra y los repuestos a medida que se definen.
-        </p>
+      {items.length === 0 && editando !== 'nuevo' && (
+        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{vacio}</p>
       )}
 
-      {orden.items.length > 0 && (
+      {items.length > 0 && (
         <ul className="flex flex-col divide-y divide-sidebar-border">
-          {orden.items.map((i) =>
+          {items.map((i) =>
             editando === i.id ? (
               <li key={i.id} className="py-3">
-                <FormularioItem ordenId={orden.id} item={i} onListo={() => setEditando(null)} />
+                <FormularioItem guardar={guardar} item={i} onListo={() => setEditando(null)} />
               </li>
             ) : (
-              <li key={i.id} className="group flex items-center gap-3 py-2.5">
+              <li key={i.id} className={cn('group flex items-center gap-3 py-2.5', i.aprobado === false && 'text-muted-foreground')}>
                 {i.tipo === 'mano_obra' ? (
                   <WrenchIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Mano de obra" />
                 ) : (
                   <PackageIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Repuesto" />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-sm">{i.descripcion}</span>
+                  <span className={cn('text-sm', i.aprobado === false && 'line-through')}>{i.descripcion}</span>
                   <span className="text-[13px] text-muted-foreground tabular-nums">
                     {i.cantidad.toLocaleString('es-CL')} × {formatearCLP(i.precioUnitario)}
                   </span>
                 </span>
+                {i.aprobado === true && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-ok">
+                    <CheckIcon className="size-3.5" aria-hidden="true" /> Aprobado
+                  </span>
+                )}
+                {i.aprobado === false && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold">
+                    <XIcon className="size-3.5" aria-hidden="true" /> No aprobado
+                  </span>
+                )}
                 <span className="text-sm font-semibold tabular-nums">{formatearCLP(Math.round(i.cantidad * i.precioUnitario))}</span>
-                <span className="flex">
-                  <Button variant="ghost" size="icon" onClick={() => setEditando(i.id)} aria-label={`Editar ${i.descripcion}`}>
-                    <PencilIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-destructive"
-                    disabled={quitar.isPending}
-                    onClick={() => quitar.mutate(i.id, { onError: (e) => toast.error(mensajeDeError(e)) })}
-                    aria-label={`Quitar ${i.descripcion}`}
-                  >
-                    <Trash2Icon />
-                  </Button>
-                </span>
+                {editable && (
+                  <span className="flex">
+                    <Button variant="ghost" size="icon" onClick={() => setEditando(i.id)} aria-label={`Editar ${i.descripcion}`}>
+                      <PencilIcon />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive"
+                      disabled={quitar.isPending}
+                      onClick={() => quitar.mutate(i.id, { onError: (e) => toast.error(mensajeDeError(e)) })}
+                      aria-label={`Quitar ${i.descripcion}`}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </span>
+                )}
               </li>
             ),
           )}
         </ul>
       )}
 
-      {editando === 'nuevo' && <FormularioItem ordenId={orden.id} onListo={() => setEditando(null)} />}
+      {editando === 'nuevo' && <FormularioItem guardar={guardar} onListo={() => setEditando(null)} />}
 
-      {orden.items.length > 0 && (
+      {items.length > 0 && (
         <dl className="flex flex-col gap-1 border-t border-sidebar-border pt-3 text-sm">
           {manoObra.length > 0 && repuestos.length > 0 && (
             <>
@@ -98,17 +160,17 @@ export function ItemsOrden({ orden }: { orden: OrdenDetalle }) {
           )}
           <div className="flex justify-between text-base font-semibold">
             <dt>Total</dt>
-            <dd className="font-heading text-xl tracking-wide tabular-nums">{formatearCLP(orden.total)}</dd>
+            <dd className="font-heading text-xl tracking-wide tabular-nums">{formatearCLP(total)}</dd>
           </div>
+          {pie}
         </dl>
       )}
     </section>
   );
 }
 
-function FormularioItem({ ordenId, item, onListo }: { ordenId: string; item?: OrdenItem; onListo(): void }) {
+function FormularioItem({ guardar, item, onListo }: { guardar: GuardarItem; item?: ItemEditable; onListo(): void }) {
   const id = useId();
-  const guardar = useGuardarItem(ordenId);
   const [tipo, setTipo] = useState<TipoItem>(item?.tipo ?? 'mano_obra');
   const [descripcion, setDescripcion] = useState(item?.descripcion ?? '');
   const [cantidad, setCantidad] = useState(item ? String(item.cantidad).replace('.', ',') : '1');

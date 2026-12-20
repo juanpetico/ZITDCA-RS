@@ -2,6 +2,7 @@ import { formatearPatente, formatearTelefono, linkWhatsApp, type VehiculoDetalle
 import { useQuery } from '@tanstack/react-query';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
+  FilePlusIcon,
   ArrowLeftRightIcon,
   Building2Icon,
   ChevronRightIcon,
@@ -18,6 +19,7 @@ import { VehiculoDialog } from '@/components/clientes/vehiculo-dialog';
 import { FichaCargando, FichaError } from '@/components/estado-carga';
 import { HistorialOrdenes } from '@/components/ordenes/historial';
 import { Patente } from '@/components/patente';
+import { useNuevoPresupuesto } from '@/components/presupuestos/nuevo-presupuesto';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,6 +51,7 @@ function FichaVehiculo() {
 
 function Ficha({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
   const [editar, setEditar] = useState(false);
+  const nuevo = useNuevoPresupuesto();
   const [traspasar, setTraspasar] = useState(false);
   const IconoCliente = v.cliente.tipo === 'empresa' ? Building2Icon : UserRoundIcon;
 
@@ -72,6 +75,9 @@ function Ficha({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
             <Link to="/ordenes/nueva" search={{ vehiculoId: v.id }}>
               <ClipboardPlusIcon aria-hidden="true" /> Recibir
             </Link>
+          </Button>
+          <Button variant="outline" disabled={nuevo.pendiente} onClick={() => nuevo.crear({ vehiculoId: v.id })}>
+            <FilePlusIcon aria-hidden="true" /> Presupuesto
           </Button>
           <Button variant="secondary" onClick={() => setEditar(true)}>
             <PencilIcon aria-hidden="true" /> Editar

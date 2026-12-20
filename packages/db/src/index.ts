@@ -6,6 +6,7 @@ export * from './schema';
 // esquema (pnpm puede instalar varias según las peer deps de cada paquete y los tipos chocan).
 export { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, lte, ne, or, sql } from 'drizzle-orm';
 export type { SQL } from 'drizzle-orm';
+export type { BatchItem } from 'drizzle-orm/batch';
 export { schema };
 
 type D1 = Parameters<typeof drizzle>[0];

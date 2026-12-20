@@ -8,14 +8,17 @@ import { buscarRoutes } from './routes/buscar';
 import { clientesRoutes } from './routes/clientes';
 import { fotosRoutes, subirFotosRoutes } from './routes/fotos';
 import { ordenesRoutes } from './routes/ordenes';
+import { presupuestosRoutes } from './routes/presupuestos';
+import { publicoRoutes } from './routes/publico';
 import { vehiculosRoutes } from './routes/vehiculos';
 
 /**
  * Rutas que NO exigen sesión. Todo lo demás bajo /api/* pasa por `requerirSesion`
  * (también las rutas inexistentes: sin sesión responden 401, no 404).
- * Los futuros links públicos con token (/api/p/*) se agregarán aquí con su propio rate limit.
  */
 const RUTAS_PUBLICAS = new Set(['/api/health', '/api/auth/config', '/api/auth/login']);
+/** Links públicos con token (presupuestos): sin sesión, con su propio rate limit. */
+const esPublica = (path: string) => RUTAS_PUBLICAS.has(path) || path.startsWith('/api/p/');
 
 const app = new Hono<AppEnv>().basePath('/api');
 
@@ -36,7 +39,7 @@ app.use('*', async (c, next) => {
 });
 app.use('*', verificarOrigen);
 app.use('*', conDb);
-app.use('*', async (c, next) => (RUTAS_PUBLICAS.has(c.req.path) ? next() : requerirSesion(c, next)));
+app.use('*', async (c, next) => (esPublica(c.req.path) ? next() : requerirSesion(c, next)));
 
 // Ruta pública: estado del Worker y conexión a D1.
 app.get('/health', async (c) => {
@@ -64,6 +67,8 @@ app.route('/buscar', buscarRoutes);
 app.route('/ordenes', ordenesRoutes);
 app.route('/ordenes', subirFotosRoutes);
 app.route('/fotos', fotosRoutes);
+app.route('/presupuestos', presupuestosRoutes);
+app.route('/p', publicoRoutes);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 
