@@ -15,6 +15,13 @@
       "when": 1797802795981,
       "tag": "0001_auth_sesiones",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797804907442,
+      "tag": "0002_clientes_vehiculos",
+      "breakpoints": true
     }
   ]
 }

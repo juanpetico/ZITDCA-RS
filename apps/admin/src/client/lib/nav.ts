@@ -19,6 +19,8 @@ export interface Seccion {
   /** Fase de PLAN-ADMIN.md en la que se construye. */
   fase: number;
   descripcion: string;
+  /** Otras rutas en las que esta sección se marca como activa. */
+  incluye?: string[];
 }
 
 /** Secciones del admin, en el orden del mockup. */
@@ -61,6 +63,7 @@ export const SECCIONES: Seccion[] = [
     corto: 'Clientes',
     icon: CarIcon,
     fase: 2,
+    incluye: ['/vehiculos'],
     descripcion: 'Personas y empresas, sus vehículos y la búsqueda por patente.',
   },
   {
@@ -96,4 +99,10 @@ export function seccion(to: Seccion['to']): Seccion {
   const s = SECCIONES.find((x) => x.to === to);
   if (!s) throw new Error(`Sección desconocida: ${to}`);
   return s;
+}
+
+/** ¿La ruta actual pertenece a la sección `to`? */
+export function rutaActiva(to: string, pathname: string, incluye: string[] = []): boolean {
+  if (to === '/') return pathname === '/';
+  return [to, ...incluye].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

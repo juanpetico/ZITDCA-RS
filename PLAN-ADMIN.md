@@ -200,9 +200,10 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - **Listo cuando:** sin sesión todo devuelve 401; 5 fallos bloquean la IP; la sesión dura 30 días en el celular.
 
 ### Fase 2 — Clientes y vehículos
-- [ ] CRUD de clientes (persona o empresa) y vehículos; varios vehículos por cliente
-- [ ] Búsqueda global por patente o nombre, con la patente normalizada
-- [ ] Ficha del vehículo con su historial (vacío por ahora)
+- [x] CRUD de clientes (persona o empresa) y vehículos; varios vehículos por cliente; patente única; traspaso de dueño
+- [x] Búsqueda global por patente o nombre, con la patente normalizada (Ctrl+K o `/`; también por teléfono y RUT)
+- [x] Ficha del vehículo con su historial (vacío por ahora)
+- Nota: un cliente con vehículos no se puede borrar (409). En la Fase 3, impedir borrar un vehículo con órdenes.
 
 ### Fase 3 — Órdenes de trabajo y recepción móvil
 - [ ] Recepción desde el celular: patente → reconoce el cliente; km, combustible, motivo, estado al recibir, elevador

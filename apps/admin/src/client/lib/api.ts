@@ -8,6 +8,10 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly retryAfter?: number,
+    /** Errores por campo (`datos_invalidos`, `patente_duplicada`). */
+    readonly campos: Record<string, string> = {},
+    /** Datos extra del error, p. ej. `vehiculoId` en `patente_duplicada`. */
+    readonly extra: Record<string, unknown> = {},
   ) {
     super(code);
     this.name = 'ApiError';
@@ -39,8 +43,12 @@ export async function api(path: string, schema?: z.ZodType, { method = 'GET', bo
   }
 
   if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string; retryAfter?: number };
-    throw new ApiError(res.status, data.error ?? 'error_desconocido', data.retryAfter);
+    const data = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      retryAfter?: number;
+      campos?: Record<string, string>;
+    } & Record<string, unknown>;
+    throw new ApiError(res.status, data.error ?? 'error_desconocido', data.retryAfter, data.campos ?? {}, data);
   }
   if (!schema || res.status === 204) return undefined;
   return schema.parse(await res.json());
@@ -82,7 +90,13 @@ export function mensajeDeError(e: unknown): string {
     case 'password_actual_incorrecta':
       return 'La frase actual no es correcta.';
     case 'datos_invalidos':
-      return 'Revisa los datos ingresados.';
+      return 'Revisa los datos marcados.';
+    case 'no_encontrado':
+      return 'No se encontró. Puede que se haya borrado.';
+    case 'patente_duplicada':
+      return 'Esa patente ya está registrada.';
+    case 'cliente_con_vehiculos':
+      return 'No se puede borrar un cliente que tiene vehículos. Traspásalos o bórralos primero.';
     case 'no_autenticado':
       return 'Tu sesión terminó. Vuelve a iniciar sesión.';
     default:

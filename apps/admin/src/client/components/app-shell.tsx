@@ -1,6 +1,6 @@
-import { Link, Outlet } from '@tanstack/react-router';
-import { EllipsisIcon, LogOutIcon, SettingsIcon, UserRoundIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { EllipsisIcon, LogOutIcon, SearchIcon, SettingsIcon, UserRoundIcon } from 'lucide-react';
+import { useState, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -12,18 +12,30 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useCerrarSesion } from '@/lib/auth';
-import { SECCIONES, SECCIONES_MOVIL, seccion } from '@/lib/nav';
+import { SECCIONES, SECCIONES_MOVIL, rutaActiva, seccion } from '@/lib/nav';
 import { cn } from '@/lib/utils';
+import { BotonBusqueda, BusquedaGlobal, useBusquedaGlobal } from './busqueda-global';
 import { Marca } from './marca';
 
 const itemLateral =
   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-white/5 hover:text-foreground ' +
-  'data-[status=active]:bg-sidebar-accent data-[status=active]:font-semibold data-[status=active]:text-sidebar-accent-foreground ' +
-  '[&[data-status=active]_svg]:text-link';
+  'data-[activo=true]:bg-sidebar-accent data-[activo=true]:font-semibold data-[activo=true]:text-sidebar-accent-foreground ' +
+  '[&[data-activo=true]_svg]:text-link';
+
+/**
+ * Link del menú. Marca su propio estado activo (`data-activo`) para que una sección
+ * cubra también rutas hermanas (Clientes → /vehiculos/*).
+ */
+function NavLink({ to, incluye, ...props }: { to: string; incluye?: string[] } & Omit<ComponentProps<typeof Link>, 'to'>) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const activo = rutaActiva(to, pathname, incluye);
+  return <Link to={to} data-activo={activo} aria-current={activo ? 'page' : undefined} {...props} />;
+}
 
 /** Estructura de todas las pantallas con sesión: barra lateral (PC) o barra inferior (celular). */
 export function AppShell({ username }: { username: string }) {
   return (
+    <BusquedaGlobal>
     <div className="min-h-dvh lg:flex">
       <BarraLateral username={username} />
 
@@ -32,7 +44,10 @@ export function AppShell({ username }: { username: string }) {
           <Link to="/" aria-label="Ir a Hoy">
             <Marca subtitulo={null} tamano="sm" />
           </Link>
-          <MenuUsuario username={username} compacto />
+          <div className="flex items-center gap-1">
+            <BotonBuscarMovil />
+            <MenuUsuario username={username} compacto />
+          </div>
         </header>
 
         <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-6 px-4 pt-5 pb-28 md:px-8 md:pt-7 lg:pb-10">
@@ -42,6 +57,7 @@ export function AppShell({ username }: { username: string }) {
 
       <BarraInferior />
     </div>
+    </BusquedaGlobal>
   );
 }
 
@@ -51,19 +67,20 @@ function BarraLateral({ username }: { username: string }) {
       <Link to="/" className="px-2 pb-5" aria-label="Ir a Hoy">
         <Marca />
       </Link>
+      <BotonBusqueda className="mb-4" />
       <nav aria-label="Principal" className="flex flex-col gap-1">
         {SECCIONES.map((s) => (
-          <Link key={s.to} to={s.to} activeOptions={{ exact: s.to === '/' }} className={itemLateral}>
+          <NavLink key={s.to} to={s.to} incluye={s.incluye} className={itemLateral}>
             <s.icon className="size-[18px]" aria-hidden="true" />
             {s.label}
-          </Link>
+          </NavLink>
         ))}
       </nav>
       <div className="mt-auto flex flex-col gap-1 border-t border-sidebar-border pt-4">
-        <Link to="/ajustes" className={itemLateral}>
+        <NavLink to="/ajustes" className={itemLateral}>
           <SettingsIcon className="size-[18px]" aria-hidden="true" />
           Ajustes
-        </Link>
+        </NavLink>
         <MenuUsuario username={username} />
       </div>
     </aside>
@@ -109,7 +126,7 @@ function MenuUsuario({ username, compacto = false }: { username: string; compact
 
 const itemInferior =
   'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors ' +
-  'data-[status=active]:text-link';
+  'data-[activo=true]:text-link';
 
 function BarraInferior() {
   const [abierto, setAbierto] = useState(false);
@@ -125,10 +142,10 @@ function BarraInferior() {
         {SECCIONES_MOVIL.map((to) => {
           const s = seccion(to);
           return (
-            <Link key={to} to={to} activeOptions={{ exact: to === '/' }} className={itemInferior}>
+            <NavLink key={to} to={to} incluye={s.incluye} className={itemInferior}>
               <s.icon className="size-5" aria-hidden="true" />
               {s.corto}
-            </Link>
+            </NavLink>
           );
         })}
 
@@ -146,15 +163,15 @@ function BarraInferior() {
             </SheetHeader>
             <div className="flex flex-col gap-1 px-4">
               {resto.map((s) => (
-                <Link key={s.to} to={s.to} className={cn(itemLateral, 'py-3')} onClick={() => setAbierto(false)}>
+                <NavLink key={s.to} to={s.to} incluye={s.incluye} className={cn(itemLateral, 'py-3')} onClick={() => setAbierto(false)}>
                   <s.icon className="size-5" aria-hidden="true" />
                   {s.label}
-                </Link>
+                </NavLink>
               ))}
-              <Link to="/ajustes" className={cn(itemLateral, 'py-3')} onClick={() => setAbierto(false)}>
+              <NavLink to="/ajustes" className={cn(itemLateral, 'py-3')} onClick={() => setAbierto(false)}>
                 <SettingsIcon className="size-5" aria-hidden="true" />
                 Ajustes y seguridad
-              </Link>
+              </NavLink>
               <button
                 type="button"
                 className={cn(itemLateral, 'py-3 text-left')}
@@ -169,5 +186,14 @@ function BarraInferior() {
         </Sheet>
       </div>
     </nav>
+  );
+}
+
+function BotonBuscarMovil() {
+  const { abrir } = useBusquedaGlobal();
+  return (
+    <Button variant="ghost" size="icon" aria-label="Buscar patente o cliente" onClick={abrir}>
+      <SearchIcon className="size-5" />
+    </Button>
   );
 }

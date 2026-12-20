@@ -4,6 +4,9 @@ import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { conDb, requerirSesion, verificarOrigen, type AppEnv } from './middleware';
 import { auth } from './routes/auth';
+import { buscarRoutes } from './routes/buscar';
+import { clientesRoutes } from './routes/clientes';
+import { vehiculosRoutes } from './routes/vehiculos';
 
 /**
  * Rutas que NO exigen sesión. Todo lo demás bajo /api/* pasa por `requerirSesion`
@@ -53,6 +56,9 @@ app.get('/health', async (c) => {
 });
 
 app.route('/auth', auth);
+app.route('/clientes', clientesRoutes);
+app.route('/vehiculos', vehiculosRoutes);
+app.route('/buscar', buscarRoutes);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 
