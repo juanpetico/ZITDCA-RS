@@ -9,50 +9,267 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAgendaRouteImport } from './routes/_app/agenda'
+import { Route as AppAjustesRouteImport } from './routes/_app/ajustes'
+import { Route as AppCajaRouteImport } from './routes/_app/caja'
+import { Route as AppClientesRouteImport } from './routes/_app/clientes'
+import { Route as AppInformesRouteImport } from './routes/_app/informes'
+import { Route as AppOrdenesRouteImport } from './routes/_app/ordenes'
+import { Route as AppPresupuestosRouteImport } from './routes/_app/presupuestos'
+import { Route as AppRepuestosRouteImport } from './routes/_app/repuestos'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAgendaRoute = AppAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAjustesRoute = AppAjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCajaRoute = AppCajaRouteImport.update({
+  id: '/caja',
+  path: '/caja',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientesRoute = AppClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInformesRoute = AppInformesRouteImport.update({
+  id: '/informes',
+  path: '/informes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdenesRoute = AppOrdenesRouteImport.update({
+  id: '/ordenes',
+  path: '/ordenes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPresupuestosRoute = AppPresupuestosRouteImport.update({
+  id: '/presupuestos',
+  path: '/presupuestos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRepuestosRoute = AppRepuestosRouteImport.update({
+  id: '/repuestos',
+  path: '/repuestos',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
+  '/login': typeof LoginRoute
+  '/agenda': typeof AppAgendaRoute
+  '/ajustes': typeof AppAjustesRoute
+  '/caja': typeof AppCajaRoute
+  '/clientes': typeof AppClientesRoute
+  '/informes': typeof AppInformesRoute
+  '/ordenes': typeof AppOrdenesRoute
+  '/presupuestos': typeof AppPresupuestosRoute
+  '/repuestos': typeof AppRepuestosRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/agenda': typeof AppAgendaRoute
+  '/ajustes': typeof AppAjustesRoute
+  '/caja': typeof AppCajaRoute
+  '/clientes': typeof AppClientesRoute
+  '/informes': typeof AppInformesRoute
+  '/ordenes': typeof AppOrdenesRoute
+  '/presupuestos': typeof AppPresupuestosRoute
+  '/repuestos': typeof AppRepuestosRoute
+  '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_app/agenda': typeof AppAgendaRoute
+  '/_app/ajustes': typeof AppAjustesRoute
+  '/_app/caja': typeof AppCajaRoute
+  '/_app/clientes': typeof AppClientesRoute
+  '/_app/informes': typeof AppInformesRoute
+  '/_app/ordenes': typeof AppOrdenesRoute
+  '/_app/presupuestos': typeof AppPresupuestosRoute
+  '/_app/repuestos': typeof AppRepuestosRoute
+  '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/agenda'
+    | '/ajustes'
+    | '/caja'
+    | '/clientes'
+    | '/informes'
+    | '/ordenes'
+    | '/presupuestos'
+    | '/repuestos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/login'
+    | '/agenda'
+    | '/ajustes'
+    | '/caja'
+    | '/clientes'
+    | '/informes'
+    | '/ordenes'
+    | '/presupuestos'
+    | '/repuestos'
+    | '/'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/_app/agenda'
+    | '/_app/ajustes'
+    | '/_app/caja'
+    | '/_app/clientes'
+    | '/_app/informes'
+    | '/_app/ordenes'
+    | '/_app/presupuestos'
+    | '/_app/repuestos'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/agenda': {
+      id: '/_app/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof AppAgendaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ajustes': {
+      id: '/_app/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AppAjustesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/caja': {
+      id: '/_app/caja'
+      path: '/caja'
+      fullPath: '/caja'
+      preLoaderRoute: typeof AppCajaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clientes': {
+      id: '/_app/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof AppClientesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/informes': {
+      id: '/_app/informes'
+      path: '/informes'
+      fullPath: '/informes'
+      preLoaderRoute: typeof AppInformesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ordenes': {
+      id: '/_app/ordenes'
+      path: '/ordenes'
+      fullPath: '/ordenes'
+      preLoaderRoute: typeof AppOrdenesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/presupuestos': {
+      id: '/_app/presupuestos'
+      path: '/presupuestos'
+      fullPath: '/presupuestos'
+      preLoaderRoute: typeof AppPresupuestosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/repuestos': {
+      id: '/_app/repuestos'
+      path: '/repuestos'
+      fullPath: '/repuestos'
+      preLoaderRoute: typeof AppRepuestosRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppAgendaRoute: typeof AppAgendaRoute
+  AppAjustesRoute: typeof AppAjustesRoute
+  AppCajaRoute: typeof AppCajaRoute
+  AppClientesRoute: typeof AppClientesRoute
+  AppInformesRoute: typeof AppInformesRoute
+  AppOrdenesRoute: typeof AppOrdenesRoute
+  AppPresupuestosRoute: typeof AppPresupuestosRoute
+  AppRepuestosRoute: typeof AppRepuestosRoute
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAgendaRoute: AppAgendaRoute,
+  AppAjustesRoute: AppAjustesRoute,
+  AppCajaRoute: AppCajaRoute,
+  AppClientesRoute: AppClientesRoute,
+  AppInformesRoute: AppInformesRoute,
+  AppOrdenesRoute: AppOrdenesRoute,
+  AppPresupuestosRoute: AppPresupuestosRoute,
+  AppRepuestosRoute: AppRepuestosRoute,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

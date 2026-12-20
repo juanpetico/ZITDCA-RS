@@ -1,3 +1,8 @@
 # Copia este archivo a .dev.vars para desarrollo local (nunca se sube al repo).
 # En staging/production los secretos se cargan con `wrangler secret put <NOMBRE> --env <entorno>`.
+
+# Turnstile (anti-bots del login). En local es OPCIONAL: sin estas dos variables el login
+# funciona sin widget. Para probar el widget en local usa las claves de prueba de Cloudflare
+# (siempre aprueban):
+# TURNSTILE_SITE_KEY=1x00000000000000000000AA
 # TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

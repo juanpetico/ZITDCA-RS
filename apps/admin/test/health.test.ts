@@ -12,16 +12,10 @@ describe('GET /api/health', () => {
     expect(body).toMatchObject({ status: 'ok', db: true, env: 'local' });
   });
 
-  it('la migración inicial creó las tablas de auth', async () => {
+  it('las migraciones crearon las tablas de auth', async () => {
     const { results } = await env.DB.prepare(
-      "select name from sqlite_master where type = 'table' and name in ('usuario', 'sesiones', 'intentos_login') order by name",
+      "select name from sqlite_master where type = 'table' and name in ('usuario', 'sesiones', 'intentos_login', 'inicios_sesion') order by name",
     ).all<{ name: string }>();
-    expect(results.map((r) => r.name)).toEqual(['intentos_login', 'sesiones', 'usuario']);
-  });
-
-  it('las rutas desconocidas de la API devuelven 404 JSON', async () => {
-    const res = await exports.default.fetch('http://localhost/api/no-existe');
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'not_found' });
+    expect(results.map((r) => r.name)).toEqual(['inicios_sesion', 'intentos_login', 'sesiones', 'usuario']);
   });
 });

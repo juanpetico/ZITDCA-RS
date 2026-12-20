@@ -1,26 +1,43 @@
+import { sql } from '@zitdcars/db';
+import { appEnvSchema, type HealthResponse } from '@zitdcars/shared';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
-import { createDb } from '@zitdcars/db';
-import { appEnvSchema, type HealthResponse } from '@zitdcars/shared';
-import { sql } from 'drizzle-orm';
+import { conDb, requerirSesion, verificarOrigen, type AppEnv } from './middleware';
+import { auth } from './routes/auth';
 
-export type AppBindings = { Bindings: Env };
+/**
+ * Rutas que NO exigen sesión. Todo lo demás bajo /api/* pasa por `requerirSesion`
+ * (también las rutas inexistentes: sin sesión responden 401, no 404).
+ * Los futuros links públicos con token (/api/p/*) se agregarán aquí con su propio rate limit.
+ */
+const RUTAS_PUBLICAS = new Set(['/api/health', '/api/auth/config', '/api/auth/login']);
 
-const app = new Hono<AppBindings>().basePath('/api');
+const app = new Hono<AppEnv>().basePath('/api');
 
-app.use('*', secureHeaders());
+app.use(
+  '*',
+  secureHeaders({
+    // La API solo devuelve JSON: no carga nada ni se puede incrustar.
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    strictTransportSecurity: 'max-age=31536000; includeSubDomains',
+    referrerPolicy: 'no-referrer',
+  }),
+);
 app.use('*', async (c, next) => {
   await next();
   // Las respuestas de la API nunca se cachean ni se indexan.
   c.header('Cache-Control', 'no-store');
   c.header('X-Robots-Tag', 'noindex, nofollow');
 });
+app.use('*', verificarOrigen);
+app.use('*', conDb);
+app.use('*', async (c, next) => (RUTAS_PUBLICAS.has(c.req.path) ? next() : requerirSesion(c, next)));
 
-// Ruta pública (sin sesión): estado del Worker y conexión a D1.
+// Ruta pública: estado del Worker y conexión a D1.
 app.get('/health', async (c) => {
   let db = false;
   try {
-    const fila = await createDb(c.env.DB).get<{ ok: number }>(sql`select 1 as ok`);
+    const fila = await c.get('db').get<{ ok: number }>(sql`select 1 as ok`);
     db = fila?.ok === 1;
   } catch {
     db = false;
@@ -34,6 +51,8 @@ app.get('/health', async (c) => {
   };
   return c.json(body, db ? 200 : 503);
 });
+
+app.route('/auth', auth);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 

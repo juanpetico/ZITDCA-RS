@@ -1,0 +1,6 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { EnConstruccion } from '@/components/en-construccion';
+
+export const Route = createFileRoute('/_app/ordenes')({
+  component: () => <EnConstruccion to="/ordenes" />,
+});

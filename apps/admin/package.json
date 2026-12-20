@@ -11,6 +11,7 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:staging": "wrangler d1 migrations apply DB --env staging --remote",
     "db:migrate:production": "wrangler d1 migrations apply DB --env production --remote",
+    "user:set": "tsx scripts/set-user.ts",
     "cf-typegen": "wrangler types",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.node.json",
     "test": "vitest run"
@@ -22,10 +23,16 @@
     "@tanstack/react-router": "^1.171.0",
     "@zitdcars/db": "workspace:*",
     "@zitdcars/shared": "workspace:*",
-    "drizzle-orm": "^0.45.4",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "hono": "^4.13.27",
+    "lucide-react": "^1.94.0",
+    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "sonner": "^2.0.8",
+    "tw-animate-css": "^1.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -38,6 +45,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
     "vitest": "^4.1.12",

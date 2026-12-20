@@ -35,3 +35,6 @@ pnpm-debug.log*
 
 # Astro (generado al correr dev/build)
 .astro/
+
+# TanStack Router (archivos temporales del generador de rutas)
+.tanstack/

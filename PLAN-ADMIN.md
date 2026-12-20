@@ -189,11 +189,13 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - **Listo cuando:** la landing se despliega igual que antes y `/api/health` responde en staging.
 
 ### Fase 1 — Login y seguridad base
-- [ ] Tablas `usuario`, `sesiones`, `intentos_login`; script para crear o restablecer el usuario
-- [ ] Login + Turnstile, cookie de sesión, middleware que protege `/api/*`, verificación de `Origin`
-- [ ] Bloqueo por intentos fallidos; regla WAF
-- [ ] Ajustes: cambiar contraseña, sesiones activas, cerrar todas
-- [ ] Encabezados de seguridad (CSP, HSTS, `X-Frame-Options`)
+- [x] Tablas `usuario`, `sesiones`, `intentos_login`, `inicios_sesion`; script `pnpm --filter admin user:set` para crear o restablecer el usuario
+- [x] Login + Turnstile, cookie de sesión, middleware que protege `/api/*`, verificación de `Origin`
+- [x] Bloqueo por intentos fallidos (5 → 15 min por IP)
+- [ ] Regla WAF (al desplegar; pasos en DEPLOY.md)
+- [x] Ajustes: cambiar contraseña, sesiones activas, cerrar las demás, últimos inicios de sesión
+- [x] Encabezados de seguridad (CSP, HSTS, `X-Frame-Options`): Hono en la API, `public/_headers` en la SPA
+- [x] Base visual: shadcn/ui con la paleta del mockup, login, sidebar (PC) y barra inferior (celular), secciones provisorias
 - [ ] Medir la CPU del login en staging (decide plan gratis o Paid)
 - **Listo cuando:** sin sesión todo devuelve 401; 5 fallos bloquean la IP; la sesión dura 30 días en el celular.
 

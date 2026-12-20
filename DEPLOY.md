@@ -83,11 +83,28 @@ Un solo Worker sirve la SPA y la API (`/api/*`). Configuración en `apps/admin/w
 ### Desarrollo local
 
 ```bash
-pnpm --filter admin db:migrate:local   # crea las tablas en la D1 local
-pnpm dev:admin                         # http://localhost:5173 — /api/health debe decir db: true
+pnpm --filter admin user:set           # aplica migraciones y crea la cuenta en la D1 LOCAL
+pnpm dev:admin                         # http://localhost:5173 → pide iniciar sesión
 ```
 
+La D1 local es un archivo SQLite en `apps/admin/.wrangler/state` (Miniflare): funciona sin
+internet y sin cuenta de Cloudflare. Para empezar de cero, borra `apps/admin/.wrangler/state`.
+
 Secretos locales: copia `apps/admin/.dev.vars.example` a `apps/admin/.dev.vars` (no se sube).
+En local Turnstile es opcional; sin claves el login funciona sin widget.
+
+### Cuenta del admin (usuario + frase)
+
+Una sola cuenta compartida. El script pide el usuario y la frase (mín. 14 caracteres, no se
+muestra al escribir), guarda solo el hash PBKDF2 y **cierra todas las sesiones abiertas**:
+
+```bash
+pnpm --filter admin user:set                  # local
+pnpm --filter admin user:set --env staging    # remoto, pide escribir "staging" para confirmar
+pnpm --filter admin user:set --env production # remoto, pide escribir "production" para confirmar
+```
+
+Es también la forma de **restablecer la frase** si se olvida (no hay recuperación por email).
 
 Nueva migración: edita `packages/db/src/schema.ts` y corre
 `pnpm --filter @zitdcars/db generate --name <nombre>`. Tras cambiar `wrangler.jsonc`,
@@ -120,6 +137,19 @@ El job **deploy-staging** está apagado hasta que:
 3. Exista el environment `staging` en GitHub → Settings → Environments.
 
 Deploy manual a staging: `cd apps/admin && pnpm db:migrate:staging && pnpm deploy:staging`.
+
+### Seguridad del login en staging/producción (antes del primer uso real)
+
+1. **Turnstile:** en Cloudflare → Turnstile → *Add widget* con el hostname del admin.
+   - `TURNSTILE_SITE_KEY` (pública): agrégala en `vars` del entorno en `wrangler.jsonc`.
+   - `TURNSTILE_SECRET_KEY`: `npx wrangler secret put TURNSTILE_SECRET_KEY --env staging` (y `--env production`).
+   - Sin el secreto, el login en staging/producción **falla cerrado** (responde 500) a propósito.
+2. **Regla WAF de rate limiting** (el plan gratis incluye 1): *Security → WAF → Rate limiting rules*,
+   `URI Path equals /api/auth/login` y `Request Method equals POST`, 5 peticiones / 10 s por IP → Block 1 min.
+   Complementa el bloqueo propio de la API (5 fallos → 15 min por IP, tabla `intentos_login`).
+3. **Medir la CPU del login** en staging (Workers → *Observability* → CPU time de `POST /api/auth/login`).
+   PBKDF2 usa 100.000 iteraciones; si pasa de 10 ms seguido, cambiar a Workers Paid.
+4. Crear la cuenta: `pnpm --filter admin user:set --env staging`.
 
 ---
 
