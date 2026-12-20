@@ -14,7 +14,8 @@ Requisitos locales: Node 24 (ver `.node-version`) y pnpm 11 (`corepack enable` o
 ```bash
 pnpm install          # instala todo el monorepo
 pnpm build            # build de la landing (apps/web/dist)
-pnpm dev:web          # landing en local
+pnpm dev              # landing (4321) y admin (5173) a la vez
+pnpm dev:web          # solo la landing
 pnpm dev:admin        # admin en local (Worker + D1/R2 locales)
 pnpm typecheck && pnpm test
 ```

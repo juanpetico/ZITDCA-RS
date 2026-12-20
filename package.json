@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "pnpm --filter web build && node scripts/copy-web-dist.mjs",
+    "dev": "pnpm --parallel --filter web --filter admin dev",
     "build:web": "pnpm --filter web build",
     "build:admin": "pnpm --filter admin build",
     "dev:web": "pnpm --filter web dev",
