@@ -4,9 +4,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Solo minor y patch, agrupados en un PR. Las versiones mayores se actualizan a mano:
+    # varias rompen el proyecto (p. ej. @cloudflare/vite-plugin 2 ya no lee wrangler.jsonc,
+    # Astro 6 necesita Vite 7, @astrojs/check no admite TypeScript 7).
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       dependencias:
-        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
