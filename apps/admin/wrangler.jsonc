@@ -1,0 +1,64 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Un solo Worker sirve la SPA (static assets) y la API Hono en /api/*.
+  // Lo construye @cloudflare/vite-plugin: `vite build` genera dist/ con un wrangler.json
+  // ya resuelto para el entorno elegido con CLOUDFLARE_ENV (staging | production).
+  //
+  // El nivel superior es el entorno LOCAL (vite dev / vitest): D1 y R2 en Miniflare.
+  // Los bindings NO se heredan entre entornos: cada entorno declara los suyos.
+  "name": "zitdcars-admin-local",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": { "APP_ENV": "local" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zitdcars-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "zitdcars-fotos-local" }],
+
+  "env": {
+    "staging": {
+      "name": "zitdcars-admin-staging",
+      // Dominio pendiente (zitdcars.cl aún no comprado): por ahora *.workers.dev.
+      // Cuando esté en Cloudflare DNS: "routes": [{ "pattern": "admin-staging.zitdcars.cl", "custom_domain": true }]
+      "workers_dev": true,
+      "vars": { "APP_ENV": "staging" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "zitdcars-staging",
+          // TODO: reemplazar por el id que devuelve `wrangler d1 create zitdcars-staging`
+          "database_id": "REEMPLAZAR-CON-ID-D1-STAGING",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "zitdcars-fotos-staging" }]
+    },
+    "production": {
+      "name": "zitdcars-admin",
+      // Cuando esté en Cloudflare DNS: "routes": [{ "pattern": "admin.zitdcars.cl", "custom_domain": true }]
+      "workers_dev": true,
+      "vars": { "APP_ENV": "production" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "zitdcars-prod",
+          // TODO: reemplazar por el id que devuelve `wrangler d1 create zitdcars-prod`
+          "database_id": "REEMPLAZAR-CON-ID-D1-PROD",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "zitdcars-fotos-prod" }]
+    }
+  }
+}

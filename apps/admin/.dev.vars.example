@@ -1,0 +1,3 @@
+# Copia este archivo a .dev.vars para desarrollo local (nunca se sube al repo).
+# En staging/production los secretos se cargan con `wrangler secret put <NOMBRE> --env <entorno>`.
+# TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

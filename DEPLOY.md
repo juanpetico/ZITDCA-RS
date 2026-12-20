@@ -1,41 +1,130 @@
 # DEPLOY — ZIT'DCA RS
 
-## Cloudflare Pages
+El repo es un monorepo **pnpm workspaces**:
 
-### Opción 1: Conectar repositorio Git
+| Carpeta | Qué es | Cómo se despliega |
+|---|---|---|
+| `apps/web` | Landing Astro (estática) | Cloudflare Pages conectado a Git |
+| `apps/admin` | Sistema de administración (SPA React + API Hono en un Worker) | GitHub Actions → Cloudflare Workers |
+| `packages/db` | Esquema Drizzle + migraciones D1 | Lo aplica el deploy del admin |
+| `packages/shared` | Schemas zod y utilidades compartidas | — |
 
-1. Sube el proyecto a GitHub (o GitLab/Bitbucket).
-2. Ve a [Cloudflare Pages](https://pages.cloudflare.com/) > Create a project > Connect to Git.
-3. Selecciona el repositorio.
-4. Configura el build:
-   - **Framework preset:** Astro
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-   - **Root directory:** `/` (raíz del repo)
-5. Haz clic en "Save and Deploy".
-
-### Opción 2: Deploy manual con Wrangler
+Requisitos locales: Node 24 (ver `.node-version`) y pnpm 11 (`corepack enable` o `npm i -g pnpm`).
 
 ```bash
-# Instalar Wrangler globalmente (una vez)
-npm install -g wrangler
+pnpm install          # instala todo el monorepo
+pnpm build            # build de la landing (apps/web/dist)
+pnpm dev:web          # landing en local
+pnpm dev:admin        # admin en local (Worker + D1/R2 locales)
+pnpm typecheck && pnpm test
+```
 
-# Build del proyecto
-npm run build
+## Landing — Cloudflare Pages (conectado a Git)
 
-# Deploy a Cloudflare Pages (primera vez — crea el proyecto)
-npx wrangler pages deploy dist --project-name zitdca-rs
+### ⚠️ Cambio pendiente en el panel de Pages (hacerlo una vez)
+
+La landing se movió de la raíz a `apps/web`. Mientras no cambies la configuración,
+el build antiguo sigue funcionando gracias a un **puente**: `npm run build` en la raíz
+construye `apps/web` y copia el resultado a `./dist` (`scripts/copy-web-dist.mjs`).
+
+Para dejarlo bien, en Cloudflare → Workers & Pages → *(proyecto de la landing)* →
+**Settings → Builds & deployments → Build configuration → Edit**:
+
+| Campo | Antes | Ahora |
+|---|---|---|
+| Framework preset | Astro | Astro |
+| **Root directory** | `/` | **`apps/web`** |
+| **Build command** | `npm run build` | **`pnpm install --frozen-lockfile --filter web && pnpm run build`** |
+| Build output directory | `dist` | `dist` (relativo a `apps/web`) |
+
+En **Settings → Variables and secrets** (Production y Preview):
+
+| Variable | Valor | Por qué |
+|---|---|---|
+| `SKIP_DEPENDENCY_INSTALL` | `1` | Pages no hace su propio `npm install`; lo hace el build command con pnpm |
+| `NODE_VERSION` | `24` | Igual que `.node-version` |
+| `PNPM_VERSION` | `11.1.3` | Igual que `packageManager` en `package.json` |
+
+En **Settings → Builds & deployments → Build watch paths** (para no reconstruir la landing
+cuando solo cambia el admin):
+
+- Include: `apps/web/*`, `pnpm-lock.yaml`, `package.json`, `pnpm-workspace.yaml`
+
+Después: **Deployments → Retry deployment** del último commit y comprueba que la web
+se ve igual. Cuando funcione, se pueden borrar `scripts/copy-web-dist.mjs` y la parte
+`&& node scripts/copy-web-dist.mjs` del script `build` raíz.
+
+> Si `pnpm` no estuviera disponible en la imagen de build, usa como build command:
+> `npx pnpm@11.1.3 install --frozen-lockfile --filter web && npx pnpm@11.1.3 run build`.
+
+### Deploy manual con Wrangler (alternativa)
+
+```bash
+pnpm install
+pnpm build:web
+npx wrangler pages deploy apps/web/dist --project-name zitdca-rs
 ```
 
 ### Variables de entorno
 
-No se requieren variables de entorno. El sitio es 100% estático.
+La landing no requiere variables de entorno propias. El sitio es 100% estático.
+
+## Admin — Cloudflare Workers (`apps/admin`)
+
+Un solo Worker sirve la SPA y la API (`/api/*`). Configuración en `apps/admin/wrangler.jsonc`:
+
+| Entorno | Worker | D1 | R2 | URL |
+|---|---|---|---|---|
+| Local | — | Miniflare (`.wrangler/`) | Miniflare | http://localhost:5173 |
+| Staging | `zitdcars-admin-staging` | `zitdcars-staging` | `zitdcars-fotos-staging` | `*.workers.dev` (dominio pendiente) |
+| Producción | `zitdcars-admin` | `zitdcars-prod` | `zitdcars-fotos-prod` | `*.workers.dev` (dominio pendiente) |
+
+### Desarrollo local
+
+```bash
+pnpm --filter admin db:migrate:local   # crea las tablas en la D1 local
+pnpm dev:admin                         # http://localhost:5173 — /api/health debe decir db: true
+```
+
+Secretos locales: copia `apps/admin/.dev.vars.example` a `apps/admin/.dev.vars` (no se sube).
+
+Nueva migración: edita `packages/db/src/schema.ts` y corre
+`pnpm --filter @zitdcars/db generate --name <nombre>`. Tras cambiar `wrangler.jsonc`,
+regenera los tipos con `pnpm --filter admin cf-typegen`.
+
+### Crear los recursos en Cloudflare (una vez, aún NO hecho)
+
+```bash
+cd apps/admin
+npx wrangler login
+npx wrangler d1 create zitdcars-staging     # copia el database_id a env.staging en wrangler.jsonc
+npx wrangler d1 create zitdcars-prod        # copia el database_id a env.production
+npx wrangler r2 bucket create zitdcars-fotos-staging
+npx wrangler r2 bucket create zitdcars-fotos-prod
+pnpm db:migrate:staging
+```
+
+Los buckets R2 quedan privados (no activar acceso público ni dominio r2.dev).
+
+### Deploy a staging desde GitHub Actions
+
+`.github/workflows/ci.yml` corre typecheck, tests y build en cada PR y push a `master`.
+El job **deploy-staging** está apagado hasta que:
+
+1. Existan la D1 y el R2 de staging y el `database_id` real esté en `wrangler.jsonc`.
+2. En GitHub → Settings → Secrets and variables → Actions:
+   - Secret `CLOUDFLARE_API_TOKEN` (token con permisos *Workers Scripts: Edit*, *D1: Edit*, *Workers R2 Storage: Edit*).
+   - Secret `CLOUDFLARE_ACCOUNT_ID`.
+   - Variable `STAGING_DEPLOY_ENABLED` = `true`.
+3. Exista el environment `staging` en GitHub → Settings → Environments.
+
+Deploy manual a staging: `cd apps/admin && pnpm db:migrate:staging && pnpm deploy:staging`.
 
 ---
 
 ## Antes de publicar — Checklist OBLIGATORIO
 
-Edita `src/data/site.ts` y reemplaza **todos** los `// TODO`:
+Edita `apps/web/src/data/site.ts` y reemplaza **todos** los `// TODO`:
 
 - [ ] `whatsapp`: número en formato internacional sin `+` ni espacios (ej: `5255XXXXXXXX`)
 - [ ] `phone`: número de teléfono para mostrar
@@ -49,13 +138,13 @@ Edita `src/data/site.ts` y reemplaza **todos** los `// TODO`:
 
 ### Fotos reales
 
-- **Hero:** reemplaza `src/assets/hero.jpg` con foto real del taller (alta resolución, horizontal).
-- **Galería:** agrega fotos a `src/assets/galeria/` (ver comentario en `Galeria.astro`).
-- **Logo:** reemplaza `src/assets/logo.jpg` con logo de alta calidad.
+- **Hero:** reemplaza `apps/web/src/assets/brand/hero.jpg` con foto real del taller (alta resolución, horizontal).
+- **Galería:** agrega fotos a `apps/web/public/galeria/` (ver comentario en `Galeria.astro`).
+- **Logo:** reemplaza `apps/web/src/assets/brand/logo.jpg` con logo de alta calidad.
 
 ### Mapa de Google
 
-En `src/components/Ubicacion.astro`, sigue las instrucciones del comentario para agregar el iframe real de Google Maps.
+En `apps/web/src/components/Ubicacion.astro`, sigue las instrucciones del comentario para agregar el iframe real de Google Maps.
 
 ---
 
@@ -64,7 +153,7 @@ En `src/components/Ubicacion.astro`, sigue las instrucciones del comentario para
 1. En Cloudflare Pages > tu proyecto > "Custom domains".
 2. Agrega tu dominio (ej: `zitdcars.com`).
 3. Sigue las instrucciones para agregar registros DNS.
-4. Actualiza `site.url` en `src/data/site.ts` con el dominio final.
+4. Actualiza `site.url` en `apps/web/src/data/site.ts` con el dominio final.
 5. Haz un nuevo deploy.
 
 ---

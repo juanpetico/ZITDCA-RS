@@ -1,0 +1,45 @@
+/* Fuentes self-hosted, igual que la landing */
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/600.css";
+@import "@fontsource/oswald/700.css";
+@import "@fontsource-variable/inter";
+
+@import "tailwindcss";
+
+/*
+ * Tokens de marca: copia de apps/web/src/styles/global.css (@theme).
+ * Si cambian allá, cambiarlos acá. (Plan: moverlos a packages/ui cuando haga falta compartir más.)
+ */
+@theme {
+  --color-bg:        #0A0B0D;
+  --color-surface:   #121418;
+  --color-surface-2: #1A1D23;
+  --color-blue:      #1E5BFF;
+  --color-blue-glow: #3D74FF;
+  --color-red:       #E10600;
+  --color-gold:      #C9A24B;
+  --color-silver:    #C8CDD4;
+  --color-text:      #EAECEF;
+  --color-text-dim:  #9AA1AC;
+  --color-whatsapp:  #25D366;
+
+  --font-heading: "Oswald", "Arial Narrow", sans-serif;
+  --font-body:    "Inter Variable", "Inter", sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
+}
