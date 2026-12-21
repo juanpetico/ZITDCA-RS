@@ -196,6 +196,7 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - [x] Ajustes: cambiar contraseña, sesiones activas, cerrar las demás, últimos inicios de sesión
 - [x] Encabezados de seguridad (CSP, HSTS, `X-Frame-Options`): Hono en la API, `public/_headers` en la SPA
 - [x] Base visual: shadcn/ui con la paleta del mockup, login, sidebar (PC) y barra inferior (celular), secciones provisorias
+- [x] Modo claro y oscuro (oscuro por defecto; Claro / Oscuro / Según el sistema en Ajustes, guardado por dispositivo)
 - [ ] Medir la CPU del login en staging (decide plan gratis o Paid)
 - **Listo cuando:** sin sesión todo devuelve 401; 5 fallos bloquean la IP; la sesión dura 30 días en el celular.
 
@@ -246,12 +247,19 @@ Cada fase termina desplegada en staging y probada desde el celular.
 > - "Por cobrar" lista primero las órdenes ya entregadas con saldo (deudas) y después las activas.
 
 ### Fase 6 — Historial e informes exportables
+> Avance: lista la API (informes, CSV, links `/i/<token>`, `proxima_revision`, con tests). Falta la parte de pantallas: informe imprimible (PDF con "Guardar como PDF" del navegador), página pública `/i/<token>` y la tarjeta de entrega en la orden.
+
 - [ ] Historial por vehículo y por cliente o empresa
 - [ ] **Informe:**
   - Filtros: cliente o empresa, rango de fechas, vehículos.
   - Opciones: incluir precios, fotos, kilometraje.
   - Salida: PDF con la marca del taller y CSV.
 - [ ] Compartir: descargar, o un link temporal para mandar por WhatsApp (mismo esquema de token que el presupuesto)
+- [ ] **Informe de entrega** (una sola orden, para el cliente al entregar el auto):
+  - Contenido: trabajos realizados (ítems de la orden), kilometraje, fotos del antes y después (`fotos.tipo` = antes/despues) y la recomendación para la próxima visita.
+  - Campo nuevo en `ordenes`: `proxima_revision` (texto, p. ej. "Revisar pastillas de freno en ~5.000 km"). Se completa al pasar la orden a "Listo" o "Entregado".
+  - Compartir por WhatsApp con un link público `/i/<token>`: mismo esquema que el presupuesto (token de 128 bits guardado como hash, vencimiento, rate limit, `noindex`). También se puede descargar en PDF con la marca del taller.
+  - Botón "Enviar informe de entrega" en el detalle de la orden; el envío queda en la bitácora.
 
 ### Fase 7 — Agenda, pantalla "Hoy" y recordatorios
 - [ ] Agenda por día con los 2 elevadores; citas vinculadas a cliente, vehículo u orden
@@ -269,7 +277,21 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - [ ] Mini capacitación: recibir un auto, presupuesto, cobro e informe
 
 ### Después del MVP (backlog)
-- Marcar daños sobre un dibujo del auto en la recepción (Konva, MIT)
+- **Diagnóstico visual en dos niveles** (Konva, MIT; transiciones con Motion). Se marca al diagnosticar y el cliente lo ve en el link del presupuesto (`/p/<token>`) y en el del informe de entrega (`/i/<token>`):
+  - **Nivel 1 — vista general:**
+    - Silueta genérica del auto según la carrocería del vehículo (sedán, camioneta o SUV).
+    - Zonas marcables: frenos delanteros y traseros, suspensión, motor, neumáticos, carrocería, luces.
+    - Cada zona se pinta según su estado: **rojo** urgente, **amarillo** para la próxima visita, sin color si está bien.
+  - **Nivel 2 — detalle de la zona:**
+    - Al tocar una zona se abre un dibujo de cerca de esa parte, con la pieza afectada resaltada (p. ej. el freno con el disco y la pastilla marcada).
+    - Al lado, la foto real de la pieza tomada en el taller.
+  - **Experiencia del cliente:** animación suave al entrar al detalle, textos simples ("Pastillas al 20 %: cambiar pronto"), legible en el celular y sin necesidad de saber de mecánica.
+  - **Datos:**
+    - Campo nuevo `carroceria` en `vehiculos` (sedan/camioneta/suv).
+    - Tabla nueva `diagnostico_zonas`: orden_id, zona, pieza?, severidad (urgente/proxima/ok), nota, foto_id?.
+    - Las zonas amarillas alimentan el campo `proxima_revision` del informe de entrega.
+  - **Ilustraciones:** un set fijo de SVG propios (3 siluetas + un detalle por zona); no usar dibujos de terceros sin licencia.
+- Marcar rayones y abolladuras sobre la silueta en la recepción (misma base del diagnóstico visual)
 - Passkeys para entrar con huella
 - Migración opcional de chats de WhatsApp (exportar → extraer con Claude → revisar → importar como "historial importado")
 - Mini servidor en el taller (Raspberry Pi 5 + Frigate): patente sugerida al llegar y foto de llegada adjunta a la orden

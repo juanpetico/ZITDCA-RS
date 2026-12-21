@@ -14,11 +14,12 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { useCerrarSesion } from '@/lib/auth';
 import { SECCIONES, SECCIONES_MOVIL, rutaActiva, seccion } from '@/lib/nav';
 import { cn } from '@/lib/utils';
+import { BotonTema } from './boton-tema';
 import { BotonBusqueda, BusquedaGlobal, useBusquedaGlobal } from './busqueda-global';
 import { Marca } from './marca';
 
 const itemLateral =
-  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-white/5 hover:text-foreground ' +
+  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-realce hover:text-foreground ' +
   'data-[activo=true]:bg-sidebar-accent data-[activo=true]:font-semibold data-[activo=true]:text-sidebar-accent-foreground ' +
   '[&[data-activo=true]_svg]:text-link';
 
@@ -46,6 +47,7 @@ export function AppShell({ username }: { username: string }) {
           </Link>
           <div className="flex items-center gap-1">
             <BotonBuscarMovil />
+            <BotonTema />
             <MenuUsuario username={username} compacto />
           </div>
         </header>
@@ -81,6 +83,7 @@ function BarraLateral({ username }: { username: string }) {
           <SettingsIcon className="size-[18px]" aria-hidden="true" />
           Ajustes
         </NavLink>
+        <BotonTema conTexto />
         <MenuUsuario username={username} />
       </div>
     </aside>
@@ -99,7 +102,7 @@ function MenuUsuario({ username, compacto = false }: { username: string; compact
         ) : (
           <button
             type="button"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-sidebar-foreground hover:bg-white/5 hover:text-foreground"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-sidebar-foreground hover:bg-realce hover:text-foreground"
           >
             <UserRoundIcon className="size-[18px]" aria-hidden="true" />
             <span className="truncate">{username}</span>

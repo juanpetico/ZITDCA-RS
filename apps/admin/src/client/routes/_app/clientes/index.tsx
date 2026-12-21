@@ -113,7 +113,7 @@ function FilaCliente({ cliente: c }: { cliente: ClienteListado }) {
       <Link
         to="/clientes/$clienteId"
         params={{ clienteId: c.id }}
-        className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-white/[0.03] md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
+        className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-realce md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
       >
         <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
           <Icono className="size-4" aria-hidden="true" />

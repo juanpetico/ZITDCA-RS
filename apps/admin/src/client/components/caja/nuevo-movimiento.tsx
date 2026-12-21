@@ -95,7 +95,7 @@ function ElegirOrden({ onElegir, error, paraCobrar }: { onElegir(o: OrdenElegida
               <button
                 type="button"
                 onClick={() => onElegir({ id: o.id, numero: o.numero, patente: o.patente, cliente: o.cliente })}
-                className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-white/5"
+                className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-realce"
               >
                 <span className="font-heading font-semibold tracking-wide">{formatearNumeroOrden(o.numero)}</span>
                 <Patente valor={o.patente} />
@@ -327,7 +327,7 @@ export function NuevoMovimiento({
           </Campo>
 
           <Campo id={`${id}-fecha`} label="Fecha y hora" error={errores.fecha}>
-            <Input id={`${id}-fecha`} type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className="[color-scheme:dark]" />
+            <Input id={`${id}-fecha`} type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className="" />
           </Campo>
 
           <DialogFooter className="gap-2">

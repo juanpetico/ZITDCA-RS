@@ -66,7 +66,7 @@ export function NuevoPresupuestoDialog({ open, onOpenChange }: { open: boolean; 
               type="button"
               disabled={nuevo.pendiente}
               onClick={() => nuevo.crear({ vehiculoId: v.id })}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-white/5"
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-realce"
             >
               <CarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <Patente valor={v.patente} className="text-base" />
@@ -84,7 +84,7 @@ export function NuevoPresupuestoDialog({ open, onOpenChange }: { open: boolean; 
                 type="button"
                 disabled={nuevo.pendiente}
                 onClick={() => nuevo.crear({ clienteId: c.id })}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-white/5"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-realce"
               >
                 <Icono className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 truncate text-sm">

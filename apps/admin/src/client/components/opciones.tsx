@@ -26,7 +26,7 @@ export function Opciones<T extends string>({
           onClick={() => onCambio(o.valor)}
           className={cn(
             'min-h-9 rounded-md px-2 text-sm font-semibold transition-colors disabled:opacity-40',
-            valor === o.valor ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-white/5',
+            valor === o.valor ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
           )}
         >
           {o.texto}

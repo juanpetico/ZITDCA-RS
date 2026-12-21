@@ -88,7 +88,7 @@ export function TraspasarDialog({
               key={c.id}
               className={cn(
                 'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring',
-                elegido === c.id ? 'border-primary bg-accent' : 'border-transparent hover:bg-white/5',
+                elegido === c.id ? 'border-primary bg-accent' : 'border-transparent hover:bg-realce',
               )}
             >
               <input type="radio" name={id} className="sr-only" checked={elegido === c.id} onChange={() => setElegido(c.id)} />

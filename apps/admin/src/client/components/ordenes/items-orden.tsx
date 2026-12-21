@@ -208,7 +208,7 @@ function FormularioItem({ guardar, item, onListo }: { guardar: GuardarItem; item
             onClick={() => setTipo(t)}
             className={cn(
               'h-9 rounded-md text-sm font-semibold transition-colors',
-              tipo === t ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-white/5',
+              tipo === t ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
             )}
           >
             {NOMBRE_TIPO[t]}

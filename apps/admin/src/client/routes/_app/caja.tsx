@@ -205,7 +205,7 @@ function VistaDia() {
               value={dia}
               max={hoy}
               onChange={(e) => e.target.value && ir(e.target.value)}
-              className="bg-transparent text-center [color-scheme:dark]"
+              className="bg-transparent text-center"
             />
           </label>
         </div>
@@ -445,11 +445,11 @@ function VistaHistorial() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-[auto_auto_1fr]">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Desde
-            <Input type="date" value={desde} max={hasta} onChange={(e) => e.target.value && cambiar({ desde: e.target.value })} className="[color-scheme:dark]" />
+            <Input type="date" value={desde} max={hasta} onChange={(e) => e.target.value && cambiar({ desde: e.target.value })} className="" />
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Hasta
-            <Input type="date" value={hasta} min={desde} max={hoy} onChange={(e) => e.target.value && cambiar({ hasta: e.target.value })} className="[color-scheme:dark]" />
+            <Input type="date" value={hasta} min={desde} max={hoy} onChange={(e) => e.target.value && cambiar({ hasta: e.target.value })} className="" />
           </label>
           <div className="relative col-span-2 self-end md:col-span-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -483,7 +483,7 @@ function VistaHistorial() {
             <select
               value={search.medio ?? ''}
               onChange={(e) => cambiar({ medio: (e.target.value || undefined) as typeof search.medio })}
-              className="h-10 rounded-lg border border-input bg-transparent px-2 text-sm [color-scheme:dark]"
+              className="h-10 rounded-lg border border-input bg-transparent px-2 text-sm"
             >
               <option value="">Todos</option>
               {MEDIOS_PAGO.map((m) => (

@@ -59,7 +59,7 @@ export function FotosOrden({ orden }: { orden: OrdenDetalle }) {
               onClick={() => setTipo(t.valor)}
               className={cn(
                 'h-8 rounded-md px-3 text-xs font-semibold transition-colors',
-                tipo === t.valor ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-white/5',
+                tipo === t.valor ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
               )}
             >
               {t.etiqueta}

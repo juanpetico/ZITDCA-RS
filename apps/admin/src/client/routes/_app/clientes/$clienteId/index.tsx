@@ -136,7 +136,7 @@ function Ficha({ cliente: c }: { cliente: ClienteDetalle }) {
                   <Link
                     to="/vehiculos/$vehiculoId"
                     params={{ vehiculoId: v.id }}
-                    className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-white/[0.03]"
+                    className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-realce"
                   >
                     <Patente valor={v.patente} className="w-24 text-lg" />
                     <span className="min-w-0 flex-1 truncate text-sm text-silver">

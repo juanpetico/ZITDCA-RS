@@ -188,7 +188,7 @@ function Orden({ orden: o }: { orden: OrdenDetalle }) {
                 onClick={() => o.elevador !== n && aplicar({ elevador: n })}
                 className={cn(
                   'h-9 rounded-md px-3 text-xs font-semibold transition-colors',
-                  o.elevador === n ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-white/5',
+                  o.elevador === n ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
                 )}
               >
                 {n === null ? 'Sin elevador' : `Elevador ${n}`}
@@ -376,7 +376,7 @@ function EditarRecepcion({ orden: o, open, onOpenChange }: { orden: OrdenDetalle
               <Input id={`${id}-km`} value={km} onChange={(e) => setKm(e.target.value)} inputMode="numeric" />
             </Campo>
             <Campo id={`${id}-entrega`} label="Entrega estimada" opcional error={errores.entregaEstimadaAt}>
-              <Input id={`${id}-entrega`} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} className="[color-scheme:dark]" />
+              <Input id={`${id}-entrega`} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} className="" />
             </Campo>
           </div>
           <DialogFooter className="gap-2">

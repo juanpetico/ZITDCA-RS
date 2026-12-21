@@ -8,6 +8,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Tema por clase en <html> (.dark / .light), elegido en Ajustes; ver public/tema.js. */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
+
 /*
  * Tokens de marca: copia de apps/web/src/styles/global.css (@theme).
  * Si cambian allá, cambiarlos acá. (Plan: moverlos a packages/ui cuando haga falta compartir más.)
@@ -30,11 +34,14 @@
   --color-ok:        #5FE39A;
   --color-warn:      #E3C27A;
   --color-danger:    #F26A63;
+
+  /* Fondo sutil al pasar el mouse o en filas destacadas (claro sobre oscuro, oscuro sobre claro) */
+  --color-realce:    rgb(255 255 255 / 0.05);
 }
 
 /*
- * shadcn/ui: el admin es solo modo oscuro, así que las variables van directo en :root
- * con la paleta del mockup (Claude Design).
+ * shadcn/ui: el modo oscuro (paleta del mockup, Claude Design) es el de base y va en :root.
+ * El modo claro sobrescribe las mismas variables en html.light, más abajo.
  */
 :root {
   --radius:                       0.625rem;
@@ -74,6 +81,49 @@
   --chart-5:                      #C8CDD4;
 
   color-scheme: dark;
+}
+
+/* Modo claro: mismas variables, paleta clara con el azul de la marca. */
+html.light {
+  --background:                   #F4F5F7;
+  --foreground:                   #111318;
+  --card:                         #FFFFFF;
+  --card-foreground:              #111318;
+  --popover:                      #FFFFFF;
+  --popover-foreground:           #111318;
+  --primary:                      #1E5BFF;
+  --primary-foreground:           #FFFFFF;
+  --secondary:                    #ECEEF2;
+  --secondary-foreground:         #111318;
+  --muted:                        #ECEEF2;
+  --muted-foreground:             #5B6370;
+  --accent:                       #E3EAFF;
+  --accent-foreground:            #111318;
+  --destructive:                  #D93025;
+  --border:                       #DADEE5;
+  --input:                        #C9CFD9;
+  --ring:                         #1E5BFF;
+
+  --sidebar:                      #ECEEF2;
+  --sidebar-foreground:           #3A414C;
+  --sidebar-primary:              #1E5BFF;
+  --sidebar-primary-foreground:   #FFFFFF;
+  --sidebar-accent:               #DCE5FF;
+  --sidebar-accent-foreground:    #111318;
+  --sidebar-border:               #DADEE5;
+  --sidebar-ring:                 #1E5BFF;
+
+  /* Tokens de marca usados como texto o estado: versiones legibles sobre fondo claro */
+  --color-silver:                 #4A5260;
+  --color-text:                   #111318;
+  --color-text-dim:               #5B6370;
+  --color-link:                   #1D4ED8;
+  --color-ok:                     #13803F;
+  --color-warn:                   #9A6200;
+  --color-danger:                 #D93025;
+  --color-realce:                 rgb(17 19 24 / 0.05);
+
+  color-scheme: light;
 }
 
 @theme inline {

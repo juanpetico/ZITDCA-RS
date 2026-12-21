@@ -12,6 +12,7 @@ import { CircleCheckIcon, CircleXIcon, Loader2Icon, MonitorIcon, SmartphoneIcon,
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Encabezado } from '@/components/encabezado';
+import { Opciones } from '@/components/opciones';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   AlertDialog,
@@ -31,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, healthQuery, mensajeDeError } from '@/lib/api';
 import { describirDispositivo, fechaHora, haceCuanto } from '@/lib/formato';
+import { useTema, type PreferenciaTema } from '@/lib/tema';
 
 export const Route = createFileRoute('/_app/ajustes')({
   component: Ajustes,
@@ -52,6 +54,7 @@ function Ajustes() {
       <Encabezado titulo="Ajustes" detalle="Cuenta compartida del taller" />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <div className="flex flex-col gap-6">
+          <Apariencia />
           <CambiarFrase />
           <Sistema />
         </div>
@@ -89,6 +92,29 @@ function Tarjeta({
       </div>
       {children}
     </section>
+  );
+}
+
+// ── Apariencia ────────────────────────────────────────────────────────────────
+
+function Apariencia() {
+  const { preferencia, cambiar } = useTema();
+  return (
+    <Tarjeta titulo="Apariencia" descripcion="Se guarda en este dispositivo: cada celular o PC puede tener la suya.">
+      <Opciones<PreferenciaTema>
+        etiqueta="Tema"
+        opciones={[
+          { valor: 'oscuro', texto: 'Oscuro' },
+          { valor: 'claro', texto: 'Claro' },
+          { valor: 'sistema', texto: 'Según el sistema' },
+        ]}
+        valor={preferencia}
+        onCambio={cambiar}
+      />
+      {preferencia === 'sistema' && (
+        <p className="text-xs text-muted-foreground">Sigue la configuración del celular o del PC (por ejemplo, oscuro de noche).</p>
+      )}
+    </Tarjeta>
   );
 }
 

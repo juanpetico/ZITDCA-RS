@@ -14,7 +14,7 @@ export function ListaOrdenes({ ordenes, mostrarCliente = true }: { ordenes: Orde
           <Link
             to="/ordenes/$ordenId"
             params={{ ordenId: o.id }}
-            className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-white/[0.03]"
+            className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-realce"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">

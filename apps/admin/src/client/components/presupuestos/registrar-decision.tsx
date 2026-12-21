@@ -147,7 +147,7 @@ export function RegistrarDecision({ p, open, onOpenChange }: { p: PresupuestoDet
                         return s;
                       })
                     }
-                    className="flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-white/5"
+                    className="flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-realce"
                   >
                     <span
                       aria-hidden="true"
@@ -174,7 +174,7 @@ export function RegistrarDecision({ p, open, onOpenChange }: { p: PresupuestoDet
           </div>
 
           <Campo id={`${id}-fecha`} label="Fecha y hora" error={errores.fecha}>
-            <Input id={`${id}-fecha`} type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className="[color-scheme:dark]" />
+            <Input id={`${id}-fecha`} type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className="" />
           </Campo>
 
           <Campo id={`${id}-nota`} label="Nota" opcional error={errores.nota}>
@@ -203,7 +203,7 @@ export function RegistrarDecision({ p, open, onOpenChange }: { p: PresupuestoDet
               onCambio={setRespaldo}
             />
             {respaldo === 'foto' && (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 text-sm text-silver hover:bg-white/5">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 text-sm text-silver hover:bg-realce">
                 <CameraIcon className="size-4" aria-hidden="true" />
                 {foto ? foto.name : 'Tomar o elegir la foto del presupuesto firmado'}
                 <input

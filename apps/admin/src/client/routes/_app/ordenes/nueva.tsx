@@ -266,7 +266,7 @@ function DatosRecepcion({ vehiculo }: { vehiculo: VehiculoDetalle }) {
             <Input id={`${id}-km`} value={km} onChange={(e) => setKm(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="123.456" />
           </Campo>
           <Campo id={`${id}-entrega`} label="Entrega estimada" opcional error={errores.entregaEstimadaAt}>
-            <Input id={`${id}-entrega`} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} className="[color-scheme:dark]" />
+            <Input id={`${id}-entrega`} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} className="" />
           </Campo>
         </div>
 
@@ -359,7 +359,7 @@ function Opcion({
       className={cn(
         'flex min-h-11 items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
         chip ? 'px-3' : 'px-2',
-        activa ? 'border-primary bg-accent text-foreground' : 'border-border text-sidebar-foreground hover:bg-white/5',
+        activa ? 'border-primary bg-accent text-foreground' : 'border-border text-sidebar-foreground hover:bg-realce',
       )}
     >
       {children}

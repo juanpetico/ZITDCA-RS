@@ -201,7 +201,7 @@ function OpcionTipo({
     <label
       className={cn(
         'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring',
-        marcado ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-white/5',
+        marcado ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
       )}
     >
       <input type="radio" name={nombre} value={valor} checked={marcado} onChange={() => onChange(valor)} className="sr-only" />

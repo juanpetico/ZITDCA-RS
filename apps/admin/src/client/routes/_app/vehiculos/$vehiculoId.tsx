@@ -97,7 +97,7 @@ function Ficha({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
             <Link
               to="/clientes/$clienteId"
               params={{ clienteId: v.cliente.id }}
-              className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/[0.03]"
+              className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-realce"
             >
               <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
                 <IconoCliente className="size-4" aria-hidden="true" />

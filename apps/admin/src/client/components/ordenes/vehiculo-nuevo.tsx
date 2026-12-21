@@ -137,7 +137,7 @@ export function VehiculoNuevo({ patente, onCreado }: { patente: string; onCreado
                   key={c.id}
                   className={cn(
                     'flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring',
-                    clienteId === c.id ? 'border-primary bg-accent' : 'border-transparent hover:bg-white/5',
+                    clienteId === c.id ? 'border-primary bg-accent' : 'border-transparent hover:bg-realce',
                   )}
                 >
                   <input type="radio" name={`${id}-cliente`} className="sr-only" checked={clienteId === c.id} onChange={() => setClienteId(c.id)} />

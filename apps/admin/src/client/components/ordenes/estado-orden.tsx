@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 export const COLOR_ESTADO: Record<EstadoOrden, string> = {
   recibido: 'bg-link/15 text-link',
   presupuesto: 'bg-warn/15 text-warn',
-  en_reparacion: 'bg-primary/20 text-[#9DB8FF]',
+  en_reparacion: 'bg-primary/20 text-[#9DB8FF] light:bg-primary/12 light:text-primary',
   listo: 'bg-ok/15 text-ok',
   entregado: 'bg-secondary text-muted-foreground',
   cancelada: 'bg-danger/15 text-danger',
