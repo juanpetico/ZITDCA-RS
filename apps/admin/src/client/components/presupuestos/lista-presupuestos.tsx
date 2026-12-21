@@ -72,7 +72,16 @@ export function ListaPresupuestos({ presupuestos, mostrarCliente = true }: { pre
                 </span>
               </span>
             </span>
-            <span className="text-sm font-semibold tabular-nums">{formatearCLP(p.total)}</span>
+            {p.estado === 'aprobado_parcial' ? (
+              <span className="flex flex-col items-end">
+                <span className="text-sm font-semibold tabular-nums text-ok">{formatearCLP(p.totalAprobado)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">de {formatearCLP(p.total)}</span>
+              </span>
+            ) : (
+              <span className={cn('text-sm font-semibold tabular-nums', p.estado === 'rechazado' && 'text-muted-foreground line-through')}>
+                {formatearCLP(p.total)}
+              </span>
+            )}
             <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
         </li>

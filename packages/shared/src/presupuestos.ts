@@ -118,6 +118,8 @@ export const presupuestoListadoSchema = z.object({
   cliente: clienteResumen,
   vehiculo: vehiculoResumen.nullable(),
   total: z.number(),
+  /** Suma de los ítems aprobados (0 mientras no hay respuesta). */
+  totalAprobado: z.number(),
   items: z.number(),
   enviadoAt: z.string().nullable(),
   decididoAt: z.string().nullable(),
@@ -132,7 +134,6 @@ export const presupuestoDetalleSchema = presupuestoListadoSchema.extend({
   linkExpiraAt: z.string().nullable(),
   itemsDetalle: z.array(presupuestoItemSchema),
   aprobaciones: z.array(aprobacionSchema),
-  totalAprobado: z.number(),
   updatedAt: z.string(),
 });
 export type PresupuestoDetalle = z.infer<typeof presupuestoDetalleSchema>;

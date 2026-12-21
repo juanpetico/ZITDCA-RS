@@ -220,6 +220,7 @@ presupuestosRoutes.get('/', async (c) => {
       vehiculo: { id: vehiculos.id, patente: vehiculos.patente, marca: vehiculos.marca, modelo: vehiculos.modelo, anio: vehiculos.anio },
       ordenNumero: ordenes.numero,
       total: sql<number>`coalesce((select round(sum(${presupuestoItems.cantidad} * ${presupuestoItems.precioUnitario})) from ${presupuestoItems} where ${presupuestoItems.presupuestoId} = ${presupuestos.id}), 0)`,
+      totalAprobado: sql<number>`coalesce((select round(sum(${presupuestoItems.cantidad} * ${presupuestoItems.precioUnitario})) from ${presupuestoItems} where ${presupuestoItems.presupuestoId} = ${presupuestos.id} and ${presupuestoItems.aprobado} = 1), 0)`,
       items: sql<number>`(select count(*) from ${presupuestoItems} where ${presupuestoItems.presupuestoId} = ${presupuestos.id})`,
     })
     .from(presupuestos)
@@ -239,6 +240,7 @@ presupuestosRoutes.get('/', async (c) => {
     cliente: f.cliente,
     vehiculo: f.vehiculo?.id ? f.vehiculo : null,
     total: Number(f.total),
+    totalAprobado: Number(f.totalAprobado),
     items: Number(f.items),
     enviadoAt: f.p.enviadoAt,
     decididoAt: f.p.decididoAt,

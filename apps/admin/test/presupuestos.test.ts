@@ -244,6 +244,8 @@ describe('link público /api/p/:token', () => {
     const respondidos = await json<{ presupuestos: PresupuestoListado[] }>(await api('/api/presupuestos?estado=respondidos', { cookie }));
     expect(respondidos.presupuestos.length).toBeGreaterThan(0);
     expect(respondidos.presupuestos.every((p) => !['borrador', 'enviado'].includes(p.estado))).toBe(true);
+    const parcial = respondidos.presupuestos.find((p) => p.estado === 'aprobado_parcial' && p.items === 3);
+    expect(parcial).toMatchObject({ total: 60000, totalAprobado: 40000 });
     const uno = await json<{ presupuestos: PresupuestoListado[] }>(await api('/api/presupuestos?estado=todos&q=P-0001', { cookie }));
     expect(uno.presupuestos.map((p) => p.numero)).toEqual([1]);
     const porPatente = await json<{ presupuestos: PresupuestoListado[] }>(await api('/api/presupuestos?estado=todos&q=pres12', { cookie }));

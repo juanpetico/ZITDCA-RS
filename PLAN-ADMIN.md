@@ -214,15 +214,21 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - Nota: las órdenes no se borran (se cancelan). Un vehículo o cliente con órdenes no se puede borrar. La orden queda a nombre del dueño que tenía el auto al recibirlo.
 
 ### Fase 4 — Presupuestos y aprobación
-- [ ] Presupuesto con ítems (mano de obra o repuesto), desde una orden o suelto
-- [ ] **Link público** `/p/<token>`:
+- [x] Presupuesto con ítems (mano de obra o repuesto), desde una orden o suelto
+- [x] **Link público** `/p/<token>`:
   - Token de 128 bits; en la base solo su hash.
   - Vence en 15 días.
   - Rate limit en la ruta.
   - Muestra el detalle; el cliente aprueba, aprueba en parte o rechaza.
-- [ ] **Registro manual:** decisión, medio (presencial/llamada/WhatsApp), fecha, respaldo opcional (foto del papel o firma en pantalla) y nota
-- [ ] Al aprobar: los ítems aprobados pasan a la orden, que queda "En reparación"; se registra en la bitácora
-- [ ] Enviar por WhatsApp (link `wa.me` con el link del presupuesto)
+- [x] **Registro manual:** decisión, medio (presencial/llamada/WhatsApp), fecha, respaldo opcional (foto del papel o firma en pantalla) y nota
+- [x] Al aprobar: los ítems aprobados pasan a la orden, que queda "En reparación"; se registra en la bitácora
+- [x] Enviar por WhatsApp (link `wa.me` con el link del presupuesto)
+
+> Probada en local (escritorio y vista de celular); falta desplegarla en staging. Notas:
+> - Como solo se guarda el hash, el link no se puede volver a mostrar: "reenviar" genera uno nuevo y anula el anterior.
+> - El rate limit vive en D1 (tabla `limites_uso`, ventana fija por IP: 60 vistas o 10 respuestas cada 10 min). Al desplegar, sumar una regla de WAF para `/api/p/*`.
+> - **Al desplegar:** si el admin queda detrás de Cloudflare Access, excluir `/p/*` y `/api/p/*`, porque el cliente entra sin cuenta.
+> - Un presupuesto ya respondido no se edita; si el cliente cambia de opinión, se hace otro.
 
 ### Fase 5 — Caja y pagos con historial
 - [ ] Ingresos (pago total o abono a una orden) y gastos (repuesto cargado a una orden o para stock)
