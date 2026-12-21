@@ -123,6 +123,17 @@ describe('vehículos', () => {
     expect(listado.clientes.find((x) => x.id === c.id)?.patentes).toEqual(['HJKL42']);
   });
 
+  it('lista los modelos registrados de una marca, sin distinguir mayúsculas', async () => {
+    const c = await crearCliente({ nombre: 'Flota Modelos' });
+    await crearVehiculo(c.id, { patente: 'MDLS11', marca: 'Chery', modelo: 'Tiggo 2 Pro' });
+    await crearVehiculo(c.id, { patente: 'MDLS22', marca: 'chery', modelo: 'Arrizo 5' });
+    await crearVehiculo(c.id, { patente: 'MDLS33', marca: 'Chery', modelo: 'Arrizo 5' });
+    const res = await api('/api/vehiculos/modelos?marca=CHERY', { cookie });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ modelos: ['Arrizo 5', 'Tiggo 2 Pro'] });
+    expect(await (await api('/api/vehiculos/modelos', { cookie })).json()).toEqual({ modelos: [] });
+  });
+
   it('no permite patentes repetidas (409 con el id del existente)', async () => {
     const c = await crearCliente({ nombre: 'Dueño Uno' });
     const primero = await json<VehiculoDetalle>(await crearVehiculo(c.id, { patente: 'GBWS77' }));

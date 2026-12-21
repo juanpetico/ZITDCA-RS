@@ -9,13 +9,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader2Icon, SearchIcon, TriangleAlertIcon } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Campo, erroresZod } from '@/components/campo';
+import { SelectorMarca } from '@/components/selector-marca';
+import { SelectorModelo } from '@/components/selector-modelo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebounced } from '@/hooks/use-debounced';
 import { ApiError, mensajeDeError } from '@/lib/api';
-import { MARCAS, clientesQuery, useGuardarCliente, useGuardarVehiculo } from '@/lib/clientes';
+import { clientesQuery, useGuardarCliente, useGuardarVehiculo } from '@/lib/clientes';
 import { cn } from '@/lib/utils';
 
 /**
@@ -78,15 +80,18 @@ export function VehiculoNuevo({ patente, onCreado }: { patente: string; onCreado
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_7rem]">
         <Campo id={`${id}-marca`} label="Marca" error={errores.marca}>
-          <Input id={`${id}-marca`} value={v.marca} onChange={cambiar('marca')} list={`${id}-marcas`} autoComplete="off" autoFocus />
+          <SelectorMarca
+            id={`${id}-marca`}
+            value={v.marca}
+            onChange={(marca) => {
+              if (marca !== v.marca) cambiar('modelo')({ target: { value: '' } });
+              cambiar('marca')({ target: { value: marca } });
+            }}
+            autoFocus
+          />
         </Campo>
-        <datalist id={`${id}-marcas`}>
-          {MARCAS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
         <Campo id={`${id}-modelo`} label="Modelo" error={errores.modelo}>
-          <Input id={`${id}-modelo`} value={v.modelo} onChange={cambiar('modelo')} autoComplete="off" />
+          <SelectorModelo id={`${id}-modelo`} marca={v.marca} value={v.modelo} onChange={(modelo) => cambiar('modelo')({ target: { value: modelo } })} />
         </Campo>
         <Campo id={`${id}-anio`} label="Año" opcional error={errores.anio}>
           <Input id={`${id}-anio`} value={v.anio} onChange={cambiar('anio')} inputMode="numeric" maxLength={4} autoComplete="off" />

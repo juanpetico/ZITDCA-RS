@@ -1,4 +1,4 @@
-import { and, asc, clientes, eq, ne, ordenes, vehiculos, type Db, type VehiculoFila } from '@zitdcars/db';
+import { and, asc, clientes, eq, ne, ordenes, sql, vehiculos, type Db, type VehiculoFila } from '@zitdcars/db';
 import { normalizarPatente, vehiculoInputSchema, type VehiculoDetalle } from '@zitdcars/shared';
 import { Hono, type Context } from 'hono';
 import { nuevoId } from '../auth/crypto';
@@ -53,6 +53,20 @@ vehiculosRoutes.post('/', async (c) => {
 vehiculosRoutes.get('/patente/:patente', async (c) => {
   const v = await detalleVehiculo(c.get('db'), eq(vehiculos.patente, normalizarPatente(c.req.param('patente'))));
   return v ? c.json(v) : noEncontrado(c);
+});
+
+/** Modelos ya registrados en el taller para una marca (sin distinguir mayúsculas). Alimenta el selector de modelo. */
+vehiculosRoutes.get('/modelos', async (c) => {
+  const marca = (c.req.query('marca') ?? '').trim().slice(0, 40);
+  if (!marca) return c.json({ modelos: [] });
+  const filas = await c
+    .get('db')
+    .selectDistinct({ modelo: vehiculos.modelo })
+    .from(vehiculos)
+    .where(sql`lower(${vehiculos.marca}) = lower(${marca})`)
+    .orderBy(asc(vehiculos.modelo))
+    .limit(200);
+  return c.json({ modelos: filas.map((f) => f.modelo).filter(Boolean) });
 });
 
 vehiculosRoutes.get('/:id', async (c) => {

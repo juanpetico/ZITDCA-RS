@@ -9,10 +9,10 @@ import { CameraIcon, CheckIcon, Loader2Icon, PenLineIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Campo } from '@/components/campo';
+import { SelectorFechaHora } from '@/components/selector-fecha';
 import { Opciones } from '@/components/opciones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, mensajeDeError } from '@/lib/api';
 import { ahoraLocal } from '@/lib/formato';
@@ -174,7 +174,7 @@ export function RegistrarDecision({ p, open, onOpenChange }: { p: PresupuestoDet
           </div>
 
           <Campo id={`${id}-fecha`} label="Fecha y hora" error={errores.fecha}>
-            <Input id={`${id}-fecha`} type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className="" />
+            <SelectorFechaHora id={`${id}-fecha`} value={fecha} onChange={setFecha} />
           </Campo>
 
           <Campo id={`${id}-nota`} label="Nota" opcional error={errores.nota}>

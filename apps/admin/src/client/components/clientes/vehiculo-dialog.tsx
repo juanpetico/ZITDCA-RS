@@ -2,6 +2,8 @@ import { formatearPatente, normalizarPatente, vehiculoInputSchema, type Vehiculo
 import { Link } from '@tanstack/react-router';
 import { Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
+import { SelectorMarca } from '@/components/selector-marca';
+import { SelectorModelo } from '@/components/selector-modelo';
 import { Campo, erroresZod } from '@/components/campo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -9,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, mensajeDeError } from '@/lib/api';
-import { MARCAS, useGuardarVehiculo } from '@/lib/clientes';
+import { useGuardarVehiculo } from '@/lib/clientes';
 
 type Valores = { patente: string; marca: string; modelo: string; anio: string; notas: string };
 
@@ -138,15 +140,17 @@ function Formulario({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo id={ids('marca')} label="Marca" error={errores.marca}>
-          <Input id={ids('marca')} value={v.marca} onChange={cambiar('marca')} list={`${id}-marcas`} autoComplete="off" maxLength={40} />
+          <SelectorMarca
+            id={ids('marca')}
+            value={v.marca}
+            onChange={(marca) => {
+              if (marca !== v.marca) cambiar('modelo')({ target: { value: '' } });
+              cambiar('marca')({ target: { value: marca } });
+            }}
+          />
         </Campo>
-        <datalist id={`${id}-marcas`}>
-          {MARCAS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
         <Campo id={ids('modelo')} label="Modelo" error={errores.modelo}>
-          <Input id={ids('modelo')} value={v.modelo} onChange={cambiar('modelo')} autoComplete="off" maxLength={60} />
+          <SelectorModelo id={ids('modelo')} marca={v.marca} value={v.modelo} onChange={(modelo) => cambiar('modelo')({ target: { value: modelo } })} />
         </Campo>
       </div>
 

@@ -16,6 +16,8 @@ import { Loader2Icon, SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Campo } from '@/components/campo';
+import { InputNumero } from '@/components/input-numero';
+import { SelectorFechaHora } from '@/components/selector-fecha';
 import { Opciones } from '@/components/opciones';
 import { Patente } from '@/components/patente';
 import { Button } from '@/components/ui/button';
@@ -24,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { useDebounced } from '@/hooks/use-debounced';
 import { ApiError, mensajeDeError } from '@/lib/api';
 import { cuentaOrdenQuery, porCobrarQuery, useRegistrarMovimiento } from '@/lib/caja';
-import { ahoraLocal, formatearMontoInput } from '@/lib/formato';
+import { ahoraLocal, numeroAInput } from '@/lib/formato';
 import { ordenesQuery } from '@/lib/ordenes';
 
 /** Orden a la que se carga el movimiento. */
@@ -169,7 +171,7 @@ export function NuevoMovimiento({
 
   // "Pago total" propone el saldo pendiente.
   useEffect(() => {
-    if (open && categoria === 'pago_ot' && saldo !== undefined && saldo > 0) setMonto(saldo.toLocaleString('es-CL'));
+    if (open && categoria === 'pago_ot' && saldo !== undefined && saldo > 0) setMonto(numeroAInput(saldo));
   }, [open, categoria, saldo]);
 
   function cambiarTipo(t: TipoMovimiento) {
@@ -290,12 +292,10 @@ export function NuevoMovimiento({
           <Campo id={`${id}-monto`} label="Monto" error={errores.monto} ayuda={excede ? 'Es más que el saldo pendiente: quedará a favor del cliente.' : undefined}>
             <div className="relative">
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">$</span>
-              <Input
+              <InputNumero
                 id={`${id}-monto`}
-                inputMode="numeric"
-                autoComplete="off"
                 value={monto}
-                onChange={(e) => setMonto(formatearMontoInput(e.target.value))}
+                onChange={setMonto}
                 className="h-12 pl-7 text-lg font-semibold tabular-nums"
                 placeholder="0"
                 autoFocus={!!orden}
@@ -327,7 +327,7 @@ export function NuevoMovimiento({
           </Campo>
 
           <Campo id={`${id}-fecha`} label="Fecha y hora" error={errores.fecha}>
-            <Input id={`${id}-fecha`} type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className="" />
+            <SelectorFechaHora id={`${id}-fecha`} value={fecha} onChange={setFecha} />
           </Campo>
 
           <DialogFooter className="gap-2">

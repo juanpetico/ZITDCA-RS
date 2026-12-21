@@ -91,8 +91,26 @@ export function sumarDias(dia: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** "45000" o "45.000" → "45.000" mientras se escribe un monto en pesos. */
-export function formatearMontoInput(valor: string): string {
-  const digitos = valor.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 9);
-  return digitos ? Number(digitos).toLocaleString('es-CL') : '';
+/** Agrupa los miles con punto: "7000" → "7.000" (sin depender de Intl, que no agrupa 4 cifras en todos los navegadores). */
+function agruparMiles(digitos: string): string {
+  return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/**
+ * Mientras se escribe un número: "70000" → "70.000". Con `decimales`, acepta coma decimal
+ * ("1,5"); el punto siempre es separador de miles.
+ */
+export function formatearNumeroInput(valor: string, { decimales = false, maxDigitos = 9 } = {}): string {
+  const [entera = '', ...resto] = valor.split(',');
+  const digitos = entera.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, maxDigitos);
+  if (!decimales || resto.length === 0) return agruparMiles(digitos);
+  const fraccion = resto.join('').replace(/\D/g, '').slice(0, 2);
+  return `${agruparMiles(digitos) || '0'},${fraccion}`;
+}
+
+/** Número guardado → texto para un campo numérico: 1234.5 → "1.234,5". */
+export function numeroAInput(n: number | null | undefined): string {
+  if (n == null) return '';
+  const [entera, fraccion] = String(n).split('.');
+  return agruparMiles(entera!) + (fraccion ? `,${fraccion}` : '');
 }

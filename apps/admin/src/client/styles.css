@@ -191,3 +191,41 @@ html.light {
     outline-offset: 2px;
   }
 }
+
+/* Barra de scroll fina y visible (listas con búsqueda: marca, modelo, búsqueda global). Usa los tokens del tema. */
+@utility scroll-fino {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 55%, transparent) transparent;
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+/* Impresión y "Guardar como PDF": solo la hoja del informe (lo demás lleva print:hidden). */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #111318 !important;
+  }
+  .hoja-informe {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}
