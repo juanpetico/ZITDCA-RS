@@ -3,6 +3,7 @@ import {
   CarIcon,
   ChartColumnIcon,
   FileTextIcon,
+  GlobeIcon,
   HouseIcon,
   PackageIcon,
   WalletIcon,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react';
 
 export interface Seccion {
-  to: '/' | '/ordenes' | '/agenda' | '/presupuestos' | '/clientes' | '/repuestos' | '/caja' | '/informes';
+  to: '/' | '/ordenes' | '/agenda' | '/presupuestos' | '/clientes' | '/repuestos' | '/caja' | '/informes' | '/sitio-web';
   label: string;
   /** Etiqueta corta para la barra inferior del celular. */
   corto: string;
@@ -89,6 +90,14 @@ export const SECCIONES: Seccion[] = [
     icon: ChartColumnIcon,
     fase: 6,
     descripcion: 'Historial por cliente o empresa, exportable a PDF y planilla.',
+  },
+  {
+    to: '/sitio-web',
+    label: 'Sitio web',
+    corto: 'Sitio web',
+    icon: GlobeIcon,
+    fase: 10,
+    descripcion: 'Datos de la página pública: contacto, horario, redes, servicios y precios, trabajos recientes y cifras. Se editan aquí y se publican con un botón.',
   },
 ];
 
