@@ -23,7 +23,7 @@ todo pasa por llamada, WhatsApp o en persona: no hay datos que migrar
 | Aprobación de presupuesto | Por link (WhatsApp) **o** registro manual: decisión, medio, fecha, respaldo opcional. **No se guarda quién aprobó** |
 | Agenda | Por elevador (2). Sin reservas desde la landing |
 | Caja | Ingresos y gastos con **historial** (no se borra, se anula), abonos, saldos, cierre diario |
-| Informes | Exportar por cliente o empresa y rango de fechas (PDF + planilla). Caso: secretaria de una empresa |
+| Informes | Exportar por cliente o empresa y rango de fechas (PDF). Caso: secretaria de una empresa |
 | Catálogo de servicios | Existe en el admin, pero **no se publica en la landing** hasta que se confirme (flag `visible_web = false`) |
 | Repuestos | Se compran por trabajo; stock liviano de cosas "por si acaso" |
 | Facturación electrónica | No por ahora |
@@ -45,7 +45,7 @@ todo pasa por llamada, WhatsApp o en persona: no hay datos que migrar
 | Validación | **zod** compartido entre front y API | `packages/shared` |
 | Datos en el front | TanStack Query | Router por definir en la fase 0 (React Router o TanStack Router) |
 | PDF | `@react-pdf/renderer` (MIT), generado en el navegador | Sin costo de servidor |
-| Planilla | CSV primero; `exceljs` (MIT) si piden formato | |
+| Planilla | No se exporta a CSV ni Excel (decidido el 21-12-2026: no hace falta) | |
 | Fotos | Compresión en el navegador antes de subir (máx. ~1600 px, JPEG/WebP) | Ahorra R2 y datos móviles |
 | Anti-bots en el login | **Cloudflare Turnstile** (gratis) | Skill `turnstile-spin` disponible |
 | Tests | Vitest + `@cloudflare/vitest-pool-workers` | E2E con Playwright para los flujos críticos, más adelante |
@@ -60,6 +60,8 @@ Workers Paid (US$5/mes).
 ## 2. Login (sin Cloudflare Access)
 
 Autenticación propia, simple para el usuario y robusta por detrás.
+
+> **Al pasar a producción se suma Cloudflare Access** delante del admin (ver Fase 9). En local y staging se usa solo este login.
 
 **Para el usuario:** pantalla con usuario + contraseña y la casilla "Mantener
 sesión en este dispositivo" (marcada por defecto). En el celular se inicia sesión
@@ -132,7 +134,7 @@ Convenciones:
 | `intentos_login` | ip, fallos, bloqueado_hasta |
 | `clientes` | tipo (persona/empresa), nombre, rut?, telefono, email?, contacto_nombre?, notas |
 | `vehiculos` | cliente_id, patente (única), marca, modelo, anio, notas |
-| `ordenes` | numero (OT-0001), vehiculo_id, cliente_id, estado, falta_repuesto, km, combustible, motivo_cliente, estado_recepcion (JSON: rayones, abolladuras…), elevador (1/2/null), ingreso_at, entrega_estimada_at, entregado_at, notas_internas |
+| `ordenes` | numero (OT-0001), vehiculo_id, cliente_id, estado, falta_repuesto, km, combustible, motivo_cliente, tipos_trabajo (JSON: mantención, frenos…), estado_recepcion (JSON: carrocería, parachoques…), elevador (1/2/null), ingreso_at, entrega_estimada_at, entregado_at, notas_internas |
 | `orden_items` | orden_id, tipo (mano_obra/repuesto), descripcion, cantidad, precio_unitario |
 | `presupuestos` | numero (P-0001), cliente_id, vehiculo_id, orden_id?, estado (borrador/enviado/aprobado/aprobado_parcial/rechazado), total, token_hash, token_expira_at, enviado_at |
 | `presupuesto_items` | igual que `orden_items` + `aprobado` (para la aprobación parcial) |
@@ -210,8 +212,16 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - [x] Recepción desde el celular: patente → reconoce el cliente; km, combustible, motivo, estado al recibir, elevador (patente nueva: se registra vehículo y dueño ahí mismo; avisa si ya hay una orden abierta)
 - [x] Fotos: compresión en el navegador (1600 px WebP/JPEG + miniatura de 400 px) → R2 → miniaturas
   - Cambio respecto del plan: en vez de URLs firmadas, las fotos se suben y se sirven **a través del Worker** (`/api/fotos/:id`, con sesión). R2 sigue privado, no hacen falta credenciales S3 y funciona igual con la R2 local de Miniflare. Revisar el costo de CPU al desplegar.
-- [x] Detalle de la orden: estados, etiqueta "Falta repuesto", ítems, notas internas, bitácora automática; elevador único por orden activa (se libera al entregar o cancelar)
+- [x] Detalle de la orden: estados, etiqueta "Falta repuesto", ítems, notas internas, bitácora automática; elevador único por orden activa, sin bloquear: elegir uno ocupado baja al otro auto y lo anota en su bitácora (los datos se ponen al día una vez al día y pueden estar atrasados); se libera al pasar a Listo, al entregar o al cancelar
 - [x] Botón "Avisar por WhatsApp" (`wa.me` con mensaje prellenado, p. ej. "tu auto está listo")
+- [x] **Subir fotos desde el celular estando en el PC** (QR, botón «Desde el celular» en las fotos de la orden):
+  - En el detalle de la orden (PC), botón "Subir fotos desde el celular" que muestra un QR.
+  - El QR lleva el link normal del admin (`/ordenes/<id>?fotos=1`), que abre la orden directo en la subida de fotos. Usa la sesión que el celular ya tiene: **sin link público ni token nuevo**. Si el celular no tiene sesión, pasa por el login y vuelve a la orden.
+  - La subida reutiliza la de la recepción (compresión en el navegador → Worker → R2).
+  - Mientras el QR está abierto, el PC consulta las fotos cada ~3 s (`refetchInterval` de TanStack Query); al llegar una nueva avisa ("2 fotos nuevas") y cierra el QR. Sin WebSockets ni Durable Objects.
+  - QR generado en el navegador con una librería MIT (p. ej. `qrcode`).
+  - En desarrollo, si el PC abre el admin como `localhost`, el QR usa la IP del PC en la red local (Vite la entrega como `__IP_LAN__`), porque el celular no puede abrir `localhost`.
+  - Después, opcional: el admin como destino de "Compartir" en el celular (Web Share Target de la PWA) para mandar fotos de la galería a una orden; bien soportado en Android, limitado en iPhone.
 - Nota: las órdenes no se borran (se cancelan). Un vehículo o cliente con órdenes no se puede borrar. La orden queda a nombre del dueño que tenía el auto al recibirlo.
 
 ### Fase 4 — Presupuestos y aprobación
@@ -235,7 +245,6 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - [x] Ingresos (pago total o abono a una orden) y gastos (repuesto cargado a una orden o para stock)
 - [x] Historial filtrable por período; anular con motivo (nunca borrar)
 - [x] Saldos pendientes por orden; cierre de caja diario (efectivo esperado vs. contado)
-- [x] Exportar el historial a CSV
 
 > Probada en local (escritorio y vista de celular); falta desplegarla en staging. Notas:
 > - Cada movimiento guarda `fecha` (instante UTC) y `dia` (fecha en Chile), para filtrar y cerrar por día sin calcular husos en SQL.
@@ -243,19 +252,18 @@ Cada fase termina desplegada en staging y probada desde el celular.
 > - Un día cerrado no admite movimientos nuevos ni anulaciones. Para corregir, se anula el cierre (con motivo) y se cierra de nuevo; el cierre anulado queda en el historial.
 > - El saldo de la orden = total de ítems − ingresos vigentes. Se permite cobrar de más (queda "a favor"); la pantalla avisa. Los gastos de repuestos cargados a la orden no cambian el saldo.
 > - No se cargan pagos ni gastos a una orden cancelada.
-> - El CSV usa `;` y BOM para que Excel en español lo abra bien, y neutraliza celdas que empiezan con `=`, `+`, `-` o `@`.
 > - "Por cobrar" lista primero las órdenes ya entregadas con saldo (deudas) y después las activas.
 
 ### Fase 6 — Historial e informes exportables
-> Avance: lista la API (informes, CSV, links `/i/<token>`, `proxima_revision`, con tests). Falta la parte de pantallas: informe imprimible (PDF con "Guardar como PDF" del navegador), página pública `/i/<token>` y la tarjeta de entrega en la orden.
+> Lista (21-12-2026). El PDF sale con "Imprimir → Guardar como PDF" del navegador sobre una hoja blanca con la marca del taller (sin librería ni servicio externo).
 
-- [ ] Historial por vehículo y por cliente o empresa
-- [ ] **Informe:**
+- [x] Historial por vehículo y por cliente o empresa (botón «Informe» en las fichas)
+- [x] **Informe** (pantalla Informes):
   - Filtros: cliente o empresa, rango de fechas, vehículos.
   - Opciones: incluir precios, fotos, kilometraje.
-  - Salida: PDF con la marca del taller y CSV.
-- [ ] Compartir: descargar, o un link temporal para mandar por WhatsApp (mismo esquema de token que el presupuesto)
-- [ ] **Informe de entrega** (una sola orden, para el cliente al entregar el auto):
+  - Salida: PDF con la marca del taller (sin CSV ni Excel).
+- [x] Compartir: descargar, o un link temporal para mandar por WhatsApp (mismo esquema de token que el presupuesto)
+- [x] **Informe de entrega** (tarjeta en la orden y vista `/informes/entrega/<orden>`) (una sola orden, para el cliente al entregar el auto):
   - Contenido: trabajos realizados (ítems de la orden), kilometraje, fotos del antes y después (`fotos.tipo` = antes/despues) y la recomendación para la próxima visita.
   - Campo nuevo en `ordenes`: `proxima_revision` (texto, p. ej. "Revisar pastillas de freno en ~5.000 km"). Se completa al pasar la orden a "Listo" o "Entregado".
   - Compartir por WhatsApp con un link público `/i/<token>`: mismo esquema que el presupuesto (token de 128 bits guardado como hash, vencimiento, rate limit, `noindex`). También se puede descargar en PDF con la marca del taller.
@@ -265,6 +273,24 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - [ ] Agenda por día con los 2 elevadores; citas vinculadas a cliente, vehículo u orden
 - [ ] Pantalla "Hoy" como en el mockup: elevadores, órdenes activas, agenda, pendientes, por cobrar
 - [ ] Recordatorios de mantención (6 meses desde el último cambio de aceite) con botón de WhatsApp y registro del envío
+- [ ] **Vista "Poner al día"** (en "Hoy"): el jefe de taller actualiza todo de una vez al final del día (ver CLAUDE.md). Órdenes activas en una lista con los botones de estado, elevador y "Falta repuesto" a la vista, sin abrir cada ficha. Destacar las que llevan días sin cambios y las que están en Listo sin entregar
+- [ ] **Seguimiento del auto para el cliente** (link público `/s/<token>`, uno por orden):
+  - Se manda por WhatsApp al guardar la recepción (botón "Enviar seguimiento por WhatsApp"; también en el detalle de la orden). Mensaje tipo "Recibimos tu Yaris, aquí puedes ver cómo va: …".
+  - No pide trabajo extra: la página solo muestra lo que ya está en la orden.
+  - Contenido:
+    - Marca del taller, nombre de pila del cliente, vehículo (patente, marca, modelo, año) y número de orden.
+    - Pasos: Recibido → Presupuesto → En reparación → Listo para retirar → Entregado, con el actual destacado y la fecha en que se llegó a cada uno. Cancelada: "Esta orden fue cerrada".
+    - Entrega estimada, si está cargada.
+    - En "Presupuesto": botón "Revisar y aprobar presupuesto" que lleva al link `/p/<token>` existente.
+    - **Saldo por pagar en cualquier estado** (total aprobado, abonos y saldo), con los datos para transferir y un botón de WhatsApp para avisar el pago. Sin pasarela de pago: el pago se registra en Caja como hoy.
+    - En "Listo": horario de retiro, lo que se hizo y "Cómo llegar" (Maps).
+    - Botón "Escribir al taller" (`wa.me`).
+    - Al entregar, la misma página pasa a mostrar el **informe de entrega** (fotos del antes y después, próxima revisión).
+  - **Sin promesas que dependan de actualizar datos a tiempo:** la página no muestra "Falta repuesto" ni textos tipo "te avisamos cuando llegue". Las fechas son las del registro (pueden ir atrasadas si se pone al día al final del día).
+  - Nunca muestra: bitácora, notas internas, elevador, teléfono ni apellido del cliente, fotos de recepción.
+  - Mismo esquema que los otros links: token de 128 bits guardado como hash, rate limit, `noindex`. Activo mientras la orden está abierta y 30 días después de entregada. Reenviar invalida el link anterior.
+  - Sin notificaciones automáticas: el cliente ve los cambios al abrir el link; el aviso "tu auto está listo" sigue saliendo a mano por WhatsApp.
+- [ ] **Fechas ajustables** al registrar con atraso: al marcar ingreso, entrega o un pago, elegir cuándo pasó ("ahora" por defecto, o más temprano / ayer). Así los tiempos en taller, la caja del día y los informes no toman la hora en que se anotó
 
 ### Fase 8 — Repuestos y catálogo
 - [ ] Stock liviano: cantidad, mínimo, alerta de stock bajo; descuento manual al usarlo en una orden
@@ -274,7 +300,30 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - [ ] Auditoría con `cloudflare/security-audit-skill` + revisión manual de los hallazgos
 - [ ] Respaldos automáticos probados (restaurar en staging)
 - [ ] Dominio de producción, PWA instalable en los celulares de Elzir y Catalina
+- [ ] **Cloudflare Access delante del admin en producción** (plan Zero Trust gratis, hasta 50 usuarios):
+  - Aplicación de Access sobre `admin.<dominio>` con una política que permita solo los correos de Elzir, Catalina y Jota. Entran con un código que llega al correo (o con Google); la sesión de Access dura lo que se configure (p. ej. 30 días) para no pedirlo seguido en el celular.
+  - **Rutas que deben quedar fuera de Access** (política *Bypass*), porque las abren los clientes o la landing: `/p/*`, `/i/*`, `/s/*` y sus `/api/p/*`, `/api/i/*`, `/api/s/*`, y `/api/sitio/publicado` (Fase 10). Probar cada link público desde una ventana sin sesión después de activarlo.
+  - El Worker valida el JWT de Access (`Cf-Access-Jwt-Assertion`, contra el *team domain* y el AUD de la aplicación) en las rutas protegidas, para que nadie entre llamando directo a la URL `*.workers.dev`. Desactivar `workers_dev` en producción.
+  - El login propio se mantiene como segunda capa (sesión de 30 días, una sola cuenta). Decidir al activarlo si se quita Turnstile, que con Access deja de ser necesario.
+  - Recuperación: si alguien cambia de correo, se edita la política en el panel de Zero Trust (Jota).
 - [ ] Mini capacitación: recibir un auto, presupuesto, cobro e informe
+
+### Fase 10 — Sitio web (administrar la landing desde el panel)
+> La sección "Sitio web" ya está en el nav lateral como página provisoria (`/sitio-web`). Hoy los datos de la landing viven en `apps/web/src/data/*.ts` y cambiarlos exige editar código y redeployar.
+
+- [ ] **Qué se edita** (pestañas dentro de "Sitio web"):
+  - **Datos generales** (`site.ts`): nombre, eslogan, descripción, WhatsApp y mensaje prellenado, teléfono, correo, dirección, link de Maps, horario y redes sociales.
+  - **Servicios y precios** (`servicios.ts`): categorías y servicios con "precio desde", foto opcional y orden. Se apoya en el catálogo de la Fase 8: cada servicio del catálogo con `visible_web = true` aparece en la landing.
+  - **Trabajos recientes** (`trabajos.ts`): galería antes/después con categoría. Opción "Publicar en la web" desde las fotos de una orden (sin patente ni datos del cliente a la vista; se revisa la foto antes de publicar).
+  - **Cifras y razones** (`stats.ts`, `razones.ts`): textos cortos y orden.
+- [ ] **Borrador y publicación:**
+  - Los cambios quedan en borrador; un botón **"Publicar cambios"** los manda a la landing. "Ver cómo queda" abre una vista previa.
+  - La landing sigue siendo estática (rápida y gratis en Pages): "Publicar" guarda una versión y dispara el *deploy hook* de Cloudflare Pages (secreto en Wrangler). En el build, Astro lee esa versión desde una ruta pública de solo lectura del admin (`/api/sitio/publicado`) y descarga las fotos a `dist`. Si la API no responde, el build usa los `.ts` actuales como respaldo.
+  - Historial de versiones publicadas con "volver a esta versión".
+- [ ] **Datos:** tablas `sitio_config` (clave → JSON, para datos generales), `sitio_servicios` (o `servicios_catalogo` + `visible_web`), `sitio_trabajos` (fotos en R2), `sitio_cifras`, `sitio_razones` y `sitio_versiones` (snapshot JSON de cada publicación). Validación zod compartida en `packages/shared`.
+- [ ] **Seguridad:** la edición exige sesión como todo el admin. La ruta pública solo entrega la última versión publicada (nunca el borrador), con caché y rate limit. Las fotos de la galería se copian a la landing; R2 sigue privado.
+- [ ] Migrar los datos actuales de `apps/web/src/data/*.ts` como primera versión publicada.
+- **Por decidir:** la landing ya muestra precios (sección `Precios.astro`), pero la sección 0 dice que el catálogo no se publica hasta confirmarlo. Definir si los precios de la web salen del catálogo o se mantienen aparte.
 
 ### Después del MVP (backlog)
 - **Diagnóstico visual en dos niveles** (Konva, MIT; transiciones con Motion). Se marca al diagnosticar y el cliente lo ve en el link del presupuesto (`/p/<token>`) y en el del informe de entrega (`/i/<token>`):
@@ -296,6 +345,14 @@ Cada fase termina desplegada en staging y probada desde el celular.
 - Migración opcional de chats de WhatsApp (exportar → extraer con Claude → revisar → importar como "historial importado")
 - Mini servidor en el taller (Raspberry Pi 5 + Frigate): patente sugerida al llegar y foto de llegada adjunta a la orden
 - Publicar el catálogo en la landing (cuando se confirme)
+- **Informe: más contenido y filtros** (propuesto el 21-12-2026, **por decidir**; nada de esto está aprobado). Hoy cada orden trae fechas, vehículo, km, motivo, ítems, fotos antes/después y próxima revisión; los selectores son precios, fotos y km. Opciones, de más a menos útil:
+  1. **Resumen por vehículo** al inicio: visitas, total gastado, último km, última visita y la recomendación pendiente más reciente. Siempre visible (montos solo con precios). Pensado para la secretaria de una empresa con flota.
+  2. **Pagos y saldo** (selector): pagos de cada orden (fecha y medio) y lo que queda por pagar. Los datos ya están en Caja.
+  3. **Tipo de trabajo**: las etiquetas (Frenos, Mantención…) en cada orden y un filtro por tipo (p. ej. "solo mantenciones del año").
+  4. **Trabajos recomendados no aprobados** (selector): ítems de presupuestos rechazados o sin respuesta ("Pastillas traseras, recomendado en marzo"). Recordatorio para el cliente y trabajo de vuelta para el taller. Los datos ya están en presupuestos.
+  5. **Qué órdenes incluir**: filtro con "Solo entregadas" por defecto (hoy entran también las en curso y las canceladas).
+  6. **Quitar el selector de kilometraje** y mostrarlo siempre: no es sensible y da contexto al historial. El de precios sí se mantiene (informe para el chofer y no para quien paga).
+  - Descartado por ahora: estado al recibir, combustible y fotos de recepción (protegen al taller; no le aportan al cliente en un historial).
 
 ---
 
@@ -317,7 +374,7 @@ Cada fase termina desplegada en staging y probada desde el celular.
 1. **Dominio real:** ¿está comprado `zitdcars.cl`? ¿Está en Cloudflare DNS?
 2. **Deploy de la landing:** ¿Pages conectado a Git o deploy manual con Wrangler?
 3. ¿Se quiere un selector "¿Quién está usando?" (Elzir/Catalina, sin contraseña aparte) solo para la bitácora, o se omite? Propuesta: omitirlo.
-4. ¿El informe de la secretaria necesita planilla, o basta el PDF?
+4. ¿El informe de la secretaria necesita planilla, o basta el PDF? → Basta el PDF (21-12-2026).
 5. ¿Cuánto tiempo se guardan las fotos de recepción? Propuesta: indefinido, comprimidas.
 
 ---
