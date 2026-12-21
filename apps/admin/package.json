@@ -17,8 +17,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.2.8",
-    "@fontsource/oswald": "^5.2.8",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/oswald": "^5.3.1",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
     "@zitdcars/db": "workspace:*",
@@ -52,7 +52,7 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12",
     "wrangler": "^4.176.0"
   }
