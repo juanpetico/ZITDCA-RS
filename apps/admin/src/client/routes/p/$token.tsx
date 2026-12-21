@@ -1,9 +1,20 @@
-import { formatearCLP, formatearNumeroPresupuesto, linkWhatsApp, type Decision, type PresupuestoPublico } from '@zitdcars/shared';
+import { NOMBRE_TIPO_ITEM, formatearCLP, formatearNumeroPresupuesto, linkWhatsApp, type Decision, type PresupuestoPublico } from '@zitdcars/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { CheckCircle2Icon, CheckIcon, Loader2Icon, MessageCircleIcon, PackageIcon, WrenchIcon, XCircleIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CheckCircle2Icon, CheckIcon, Loader2Icon, MessageCircleIcon, XCircleIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Marca } from '@/components/marca';
+import { IconoTipoItem } from '@/components/ordenes/icono-tipo-item';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { mensajeDeError } from '@/lib/api';
@@ -58,6 +69,7 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
   const decidir = useDecidirPublico(token);
   const totalElegido = Math.round(p.items.filter((i) => elegidos.has(i.id)).reduce((s, i) => s + i.cantidad * i.precioUnitario, 0));
   const todos = elegidos.size === p.items.length;
+  const resultado = useRef<HTMLDivElement>(null);
 
   function alternar(id: string) {
     setElegidos((prev) => {
@@ -69,7 +81,19 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
   }
 
   function enviar(decision: Decision) {
-    decidir.mutate({ decision, itemsAprobados: decision === 'aprobado_parcial' ? [...elegidos] : [] }, { onSettled: () => setConfirmar(null) });
+    decidir.mutate(
+      { decision, itemsAprobados: decision === 'aprobado_parcial' ? [...elegidos] : [] },
+      {
+        onSuccess: () => {
+          setConfirmar(null);
+          // El resultado aparece arriba; el cliente está al fondo, junto a los botones.
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            resultado.current?.focus({ preventScroll: true });
+          });
+        },
+      },
+    );
   }
 
   const decisionPorAprobar: Decision = todos ? 'aprobado' : 'aprobado_parcial';
@@ -98,7 +122,9 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
         </p>
       </section>
 
-      {!abierto && <Resultado p={p} />}
+      <div ref={resultado} tabIndex={-1} className="outline-none">
+        {!abierto && <Resultado p={p} />}
+      </div>
 
       <section aria-labelledby="detalle" className="flex flex-col gap-3 rounded-2xl border border-sidebar-border bg-card p-5">
         <h2 id="detalle" className="font-heading text-lg font-semibold tracking-wide">
@@ -107,7 +133,6 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
         <ul className="flex flex-col divide-y divide-sidebar-border">
           {p.items.map((i) => {
             const marcado = abierto ? elegidos.has(i.id) : i.aprobado === true;
-            const Icono = i.tipo === 'mano_obra' ? WrenchIcon : PackageIcon;
             const contenido = (
               <>
                 {abierto ? (
@@ -121,14 +146,14 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
                     {marcado && <CheckIcon className="size-4" />}
                   </span>
                 ) : (
-                  <Icono className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <IconoTipoItem tipo={i.tipo} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col text-left">
                   <span className={cn('text-[15px]', !marcado && 'text-muted-foreground', !abierto && !marcado && 'line-through')}>
                     {i.descripcion}
                   </span>
                   <span className="text-[13px] text-muted-foreground tabular-nums">
-                    {i.tipo === 'mano_obra' ? 'Mano de obra' : 'Repuesto'}
+                    {NOMBRE_TIPO_ITEM[i.tipo]}
                     {i.cantidad !== 1 && ` · ${i.cantidad.toLocaleString('es-CL')} × ${formatearCLP(i.precioUnitario)}`}
                   </span>
                 </span>
@@ -172,7 +197,6 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
             </dd>
           </div>
         </dl>
-        <p className="text-xs text-muted-foreground">Valores en pesos chilenos.</p>
       </section>
 
       {p.notas && (
@@ -184,49 +208,32 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
 
       {abierto && (
         <section aria-label="Responder" className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-sidebar-border bg-background/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
-          {decidir.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {mensajeDeError(decidir.error)}
-            </p>
-          )}
-          {confirmar ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm">
-                {confirmar === 'rechazado'
-                  ? '¿Seguro que no quieres hacer el trabajo? El taller recibirá tu respuesta.'
-                  : confirmar === 'aprobado'
-                    ? `Vas a aprobar el presupuesto completo por ${formatearCLP(p.total)}.`
-                    : `Vas a aprobar ${elegidos.size} de ${p.items.length} ítems por ${formatearCLP(totalElegido)}.`}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" size="lg" onClick={() => setConfirmar(null)} disabled={decidir.isPending}>
-                  Volver
-                </Button>
-                <Button
-                  size="lg"
-                  variant={confirmar === 'rechazado' ? 'destructive' : 'default'}
-                  onClick={() => enviar(confirmar)}
-                  disabled={decidir.isPending}
-                >
-                  {decidir.isPending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
-                  Confirmar
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-[1fr_auto] gap-2">
-              <Button size="lg" onClick={() => setConfirmar(decisionPorAprobar)} disabled={elegidos.size === 0}>
-                <CheckIcon aria-hidden="true" />
-                {elegidos.size === 0 ? 'Elige qué aprobar' : todos ? 'Aprobar presupuesto' : `Aprobar ${elegidos.size} de ${p.items.length}`}
-              </Button>
-              <Button size="lg" variant="outline" onClick={() => setConfirmar('rechazado')}>
-                Rechazar
-              </Button>
-            </div>
-          )}
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <Button size="lg" onClick={() => setConfirmar(decisionPorAprobar)} disabled={elegidos.size === 0}>
+              <CheckIcon aria-hidden="true" />
+              {elegidos.size === 0 ? 'Elige qué aprobar' : todos ? 'Aprobar presupuesto' : `Aprobar ${elegidos.size} de ${p.items.length}`}
+            </Button>
+            <Button size="lg" variant="outline" onClick={() => setConfirmar('rechazado')}>
+              Rechazar
+            </Button>
+          </div>
           <p className="text-center text-xs text-muted-foreground">Este link vence el {fecha(p.expiraAt)}.</p>
         </section>
       )}
+
+      <ConfirmarDecision
+        p={p}
+        decision={confirmar}
+        elegidos={elegidos}
+        total={totalElegido}
+        enviando={decidir.isPending}
+        error={decidir.isError ? mensajeDeError(decidir.error) : null}
+        onConfirmar={() => confirmar && enviar(confirmar)}
+        onCerrar={() => {
+          setConfirmar(null);
+          decidir.reset();
+        }}
+      />
 
       <a
         href={linkWhatsApp(p.taller.whatsapp, `Hola, tengo una consulta sobre el presupuesto ${formatearNumeroPresupuesto(p.numero)}.`)}
@@ -237,6 +244,111 @@ function Presupuesto({ token, p }: { token: string; p: PresupuestoPublico }) {
         <MessageCircleIcon className="size-4 text-whatsapp" aria-hidden="true" /> ¿Dudas? Escríbenos por WhatsApp
       </a>
     </>
+  );
+}
+
+/** Confirmación antes de responder: muestra exactamente qué se aprueba y por cuánto. */
+function ConfirmarDecision({
+  p,
+  decision,
+  elegidos,
+  total,
+  enviando,
+  error,
+  onConfirmar,
+  onCerrar,
+}: {
+  p: PresupuestoPublico;
+  decision: Decision | null;
+  elegidos: Set<string>;
+  total: number;
+  enviando: boolean;
+  error: string | null;
+  onConfirmar(): void;
+  onCerrar(): void;
+}) {
+  // Se conserva la última decisión mientras se cierra, para que el contenido no cambie en la animación.
+  const [ultima, setUltima] = useState<Decision>('aprobado');
+  useEffect(() => {
+    if (decision) setUltima(decision);
+  }, [decision]);
+  const d = decision ?? ultima;
+  const rechazo = d === 'rechazado';
+  const aprobados = d === 'aprobado' ? p.items : p.items.filter((i) => elegidos.has(i.id));
+  const fuera = d === 'aprobado_parcial' ? p.items.filter((i) => !elegidos.has(i.id)) : [];
+  const monto = d === 'aprobado' ? p.total : total;
+  const subtotal = (i: PresupuestoPublico['items'][number]) => formatearCLP(Math.round(i.cantidad * i.precioUnitario));
+
+  return (
+    <AlertDialog open={decision !== null} onOpenChange={(a) => !a && !enviando && onCerrar()}>
+      <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
+        <AlertDialogHeader>
+          <AlertDialogMedia className={rechazo ? 'bg-destructive/10 text-destructive' : 'bg-ok/15 text-ok'}>
+            {rechazo ? <XCircleIcon /> : <CheckCircle2Icon />}
+          </AlertDialogMedia>
+          <AlertDialogTitle className="text-lg">
+            {rechazo
+              ? '¿Rechazar el presupuesto?'
+              : d === 'aprobado'
+                ? '¿Aprobar el presupuesto completo?'
+                : `¿Aprobar ${aprobados.length} de ${p.items.length} ítems?`}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {rechazo
+              ? 'El taller recibirá tu respuesta y no hará el trabajo. Si cambias de opinión, escríbenos.'
+              : 'Revisa lo que apruebas. El taller recibirá tu respuesta y comenzará el trabajo.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {!rechazo && (
+          <div className="flex flex-col gap-2 rounded-lg bg-secondary p-3 text-sm">
+            <ul className="flex flex-col gap-1.5">
+              {aprobados.map((i) => (
+                <li key={i.id} className="flex items-start gap-2">
+                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />
+                  <span className="flex-1">{i.descripcion}</span>
+                  <span className="tabular-nums">{subtotal(i)}</span>
+                </li>
+              ))}
+            </ul>
+            {fuera.length > 0 && (
+              <div className="flex flex-col gap-1.5 border-t border-border pt-2 text-muted-foreground">
+                <span className="text-xs font-medium">No se hará:</span>
+                <ul className="flex flex-col gap-1.5">
+                  {fuera.map((i) => (
+                    <li key={i.id} className="flex items-start gap-2">
+                      <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                      <span className="flex-1 line-through">{i.descripcion}</span>
+                      <span className="tabular-nums line-through">{subtotal(i)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="flex items-baseline justify-between border-t border-border pt-2 font-semibold">
+              <span>Total a aprobar</span>
+              <span className="font-heading text-2xl tracking-wide tabular-nums">{formatearCLP(monto)}</span>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel size="lg" disabled={enviando}>
+            Volver
+          </AlertDialogCancel>
+          <Button size="lg" variant={rechazo ? 'destructive' : 'default'} onClick={onConfirmar} disabled={enviando}>
+            {enviando && <Loader2Icon className="animate-spin" aria-hidden="true" />}
+            {rechazo ? 'Sí, rechazar' : `Aprobar ${formatearCLP(monto)}`}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

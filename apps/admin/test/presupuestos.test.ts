@@ -56,6 +56,24 @@ describe('presupuestos: creación y edición', () => {
     expect(otro.vehiculo).toBeNull();
   });
 
+  it('se crea de una vez con sus ítems y condiciones (el panel lo guarda recién al apretar "Guardar")', async () => {
+    const res = await post('/api/presupuestos', {
+      clienteId,
+      notas: 'Válido por 15 días',
+      items: [
+        { tipo: 'mano_obra', descripcion: 'Cambio de embrague', cantidad: 1, precioUnitario: '120.000' },
+        { tipo: 'repuesto', descripcion: 'Kit de embrague', cantidad: '1', precioUnitario: 95000 },
+      ],
+    });
+    expect(res.status).toBe(201);
+    const p = await json<PresupuestoDetalle>(res);
+    expect(p).toMatchObject({ estado: 'borrador', notas: 'Válido por 15 días', items: 2, total: 215000 });
+    expect(p.itemsDetalle.map((i) => i.descripcion)).toEqual(['Cambio de embrague', 'Kit de embrague']);
+
+    const malo = await post('/api/presupuestos', { clienteId, items: [{ tipo: 'repuesto', descripcion: 'x', cantidad: 1, precioUnitario: 1 }] });
+    expect(malo.status).toBe(400);
+  });
+
   it('valida que venga algo a quién presupuestar', async () => {
     const res = await post('/api/presupuestos', {});
     expect(res.status).toBe(400);

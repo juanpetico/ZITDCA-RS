@@ -17,17 +17,43 @@ export const NOMBRE_ESTADO: Record<EstadoOrden, string> = {
   cancelada: 'Cancelada',
 };
 
-/** Daños frecuentes que se marcan al recibir el auto. */
+/**
+ * Lo que el auto ya traía al recibirlo, por zona. Pocas opciones a propósito: la nota y las
+ * fotos de recepción dan el detalle. Las órdenes antiguas pueden traer otras etiquetas.
+ */
 export const DANOS_RECEPCION = [
-  'Rayones',
-  'Abolladuras',
-  'Parachoques dañado',
-  'Vidrio trizado',
-  'Espejo dañado',
-  'Óptico dañado',
-  'Tapiz dañado',
+  'Carrocería (rayones, abolladuras)',
+  'Parachoques',
+  'Vidrios, espejos u ópticos',
+  'Interior',
   'Testigos encendidos',
+  'Otro',
 ] as const;
+
+/** Tipo de trabajo que pide el cliente: permite contar qué llega más al taller. */
+export const TIPOS_TRABAJO = [
+  'mantencion',
+  'frenos',
+  'suspension',
+  'motor',
+  'transmision',
+  'electrico',
+  'aire',
+  'diagnostico',
+] as const;
+export const tipoTrabajoSchema = z.enum(TIPOS_TRABAJO);
+export type TipoTrabajo = z.infer<typeof tipoTrabajoSchema>;
+export const NOMBRE_TIPO_TRABAJO: Record<TipoTrabajo, string> = {
+  mantencion: 'Mantención',
+  frenos: 'Frenos',
+  suspension: 'Suspensión y dirección',
+  motor: 'Motor',
+  transmision: 'Embrague y transmisión',
+  electrico: 'Eléctrico y batería',
+  aire: 'Aire acondicionado',
+  diagnostico: 'Diagnóstico u otro',
+};
+const tiposTrabajoSchema = z.array(tipoTrabajoSchema).max(TIPOS_TRABAJO.length).transform((t) => [...new Set(t)]);
 
 export const NIVELES_COMBUSTIBLE = ['Reserva', '1/4', '1/2', '3/4', 'Lleno'] as const;
 
@@ -71,6 +97,7 @@ export const ordenInputSchema = z.object({
   km: enteroOpcional('Kilometraje no válido', 0, 3_000_000),
   combustible: z.union([z.number().int().min(0).max(4), z.null()]).optional().transform((v) => v ?? null),
   motivoCliente: z.string().trim().min(3, 'Escribe qué pide el cliente').max(2000, 'Máximo 2000 caracteres'),
+  tiposTrabajo: tiposTrabajoSchema.default([]),
   estadoRecepcion: estadoRecepcionSchema.default({ danos: [], nota: null }),
   elevador: elevadorSchema.optional().transform((v) => v ?? null),
   entregaEstimadaAt: fechaOpcional,
@@ -86,6 +113,7 @@ export const ordenCambiosSchema = z
     km: enteroOpcional('Kilometraje no válido', 0, 3_000_000),
     combustible: z.union([z.number().int().min(0).max(4), z.null()]),
     motivoCliente: z.string().trim().min(3, 'Escribe qué pide el cliente').max(2000, 'Máximo 2000 caracteres'),
+    tiposTrabajo: tiposTrabajoSchema,
     estadoRecepcion: estadoRecepcionSchema,
     entregaEstimadaAt: fechaOpcional,
     notasInternas: textoOpcional(5000),
@@ -94,8 +122,10 @@ export const ordenCambiosSchema = z
   .partial();
 export type OrdenCambios = z.input<typeof ordenCambiosSchema>;
 
-export const tipoItemSchema = z.enum(['mano_obra', 'repuesto']);
+/** `mixto`: un solo precio que incluye mano de obra y repuesto (p. ej. "Cambio de pastillas, con pastillas"). */
+export const tipoItemSchema = z.enum(['mano_obra', 'repuesto', 'mixto']);
 export type TipoItem = z.infer<typeof tipoItemSchema>;
+export const NOMBRE_TIPO_ITEM: Record<TipoItem, string> = { mano_obra: 'Mano de obra', repuesto: 'Repuesto', mixto: 'Mano de obra y repuesto' };
 
 const numeroFlexible = (v: unknown) => (typeof v === 'string' ? Number(v.replace(/\./g, '').replace(',', '.')) : v);
 
@@ -153,6 +183,7 @@ export const ordenSchema = z.object({
   km: z.number().nullable(),
   combustible: z.number().nullable(),
   motivoCliente: z.string(),
+  tiposTrabajo: z.array(tipoTrabajoSchema),
   estadoRecepcion: z.object({ danos: z.array(z.string()), nota: z.string().nullable() }),
   elevador: z.number().nullable(),
   ingresoAt: z.string(),

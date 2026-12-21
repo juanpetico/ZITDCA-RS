@@ -61,6 +61,21 @@ describe('recepción', () => {
     expect(segunda.numero).toBe(2);
   });
 
+  it('guarda y edita el tipo de trabajo, sin repetidos', async () => {
+    const o = await json<OrdenDetalle>(await recibir({ tiposTrabajo: ['frenos', 'mantencion', 'frenos'] }));
+    expect(o.tiposTrabajo).toEqual(['frenos', 'mantencion']);
+    expect((await json<OrdenDetalle>(await recibir({}))).tiposTrabajo).toEqual([]);
+    expect((await recibir({ tiposTrabajo: ['pintura'] })).status).toBe(400);
+
+    const editada = await json<OrdenDetalle>(await patch(o.id, { tiposTrabajo: ['suspension'] }));
+    expect(editada.tiposTrabajo).toEqual(['suspension']);
+    expect(editada.eventos[0]?.texto).toContain('tipo de trabajo');
+    // El mismo conjunto en otro orden no es un cambio.
+    await patch(o.id, { tiposTrabajo: ['frenos', 'motor'] });
+    const sinCambio = await json<OrdenDetalle>(await patch(o.id, { tiposTrabajo: ['motor', 'frenos'] }));
+    expect(sinCambio.eventos.filter((e) => e.texto.includes('tipo de trabajo'))).toHaveLength(2);
+  });
+
   it('valida los datos', async () => {
     const res = await api('/api/ordenes', { method: 'POST', cookie, body: { vehiculoId: 'NOEXISTE', motivoCliente: 'x', km: 'mucho' } });
     expect(res.status).toBe(400);
@@ -70,17 +85,36 @@ describe('recepción', () => {
     expect(await sinVehiculo.json()).toMatchObject({ campos: { vehiculoId: 'El vehículo no existe' } });
   });
 
-  it('no deja dos autos en el mismo elevador', async () => {
+  it('un elevador ocupado no bloquea: el auto que lo tenía queda sin elevador y se anota en su bitácora', async () => {
     const a = await json<OrdenDetalle>(await recibir({ elevador: 1 }));
     const res = await recibir({ elevador: 1 });
-    expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({ error: 'elevador_ocupado' });
+    expect(res.status).toBe(201);
+    const b = await json<OrdenDetalle>(res);
+    expect(b.elevador).toBe(1);
+    expect(b.eventos[0]?.texto).toContain(`se bajó la OT-${String(a.numero).padStart(4, '0')}`);
+    const aDespues = await json<OrdenDetalle>(await api(`/api/ordenes/${a.id}`, { cookie }));
+    expect(aDespues.elevador).toBeNull();
+    expect(aDespues.eventos[0]?.texto).toContain('Bajado del elevador 1');
+
+    // Lo mismo al cambiar el elevador desde la ficha.
+    const deVuelta = await json<OrdenDetalle>(await patch(a.id, { elevador: 1 }));
+    expect(deVuelta.elevador).toBe(1);
+    expect((await json<OrdenDetalle>(await api(`/api/ordenes/${b.id}`, { cookie }))).elevador).toBeNull();
 
     // Al entregarse, el elevador queda libre.
     const entregada = await json<OrdenDetalle>(await patch(a.id, { estado: 'entregado' }));
     expect(entregada).toMatchObject({ estado: 'entregado', elevador: null });
     expect(entregada.entregadoAt).not.toBeNull();
-    expect((await recibir({ elevador: 1 })).status).toBe(201);
+  });
+
+  it('al pasar a "Listo" se libera el elevador, salvo que el mismo cambio diga otro', async () => {
+    const o = await json<OrdenDetalle>(await recibir({ elevador: 2 }));
+    expect((await json<OrdenDetalle>(await patch(o.id, { estado: 'listo' }))).elevador).toBeNull();
+    const otra = await json<OrdenDetalle>(await recibir({}));
+    const conElevador = await json<OrdenDetalle>(await patch(otra.id, { estado: 'listo', elevador: 2 }));
+    expect(conElevador).toMatchObject({ estado: 'listo', elevador: 2 });
+    // Ya en "Listo", se puede volver a subir.
+    expect((await json<OrdenDetalle>(await patch(o.id, { elevador: 1 }))).elevador).toBe(1);
   });
 });
 

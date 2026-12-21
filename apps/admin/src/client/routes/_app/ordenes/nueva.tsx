@@ -1,5 +1,6 @@
 import {
   DANOS_RECEPCION,
+  diaChile,
   NIVELES_COMBUSTIBLE,
   formatearNumeroOrden,
   formatearPatente,
@@ -7,6 +8,7 @@ import {
   normalizarPatente,
   ordenInputSchema,
   vehiculoDetalleSchema,
+  type TipoTrabajo,
   type VehiculoDetalle,
 } from '@zitdcars/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -16,9 +18,12 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Campo, erroresZod } from '@/components/campo';
+import { InputNumero } from '@/components/input-numero';
 import { Encabezado } from '@/components/encabezado';
+import { ChipsTiposTrabajo } from '@/components/ordenes/tipos-trabajo';
 import { VehiculoNuevo } from '@/components/ordenes/vehiculo-nuevo';
 import { Patente } from '@/components/patente';
+import { SelectorFecha } from '@/components/selector-fecha';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -205,6 +210,7 @@ function DatosRecepcion({ vehiculo }: { vehiculo: VehiculoDetalle }) {
   const [km, setKm] = useState('');
   const [combustible, setCombustible] = useState<number | null>(null);
   const [motivo, setMotivo] = useState('');
+  const [tipos, setTipos] = useState<TipoTrabajo[]>([]);
   const [danos, setDanos] = useState<string[]>([]);
   const [nota, setNota] = useState('');
   const [elevador, setElevador] = useState<1 | 2 | null>(null);
@@ -218,6 +224,7 @@ function DatosRecepcion({ vehiculo }: { vehiculo: VehiculoDetalle }) {
       km,
       combustible,
       motivoCliente: motivo,
+      tiposTrabajo: tipos,
       estadoRecepcion: { danos, nota },
       elevador,
       entregaEstimadaAt: entrega || null,
@@ -261,12 +268,16 @@ function DatosRecepcion({ vehiculo }: { vehiculo: VehiculoDetalle }) {
           />
         </Campo>
 
+        <Grupo etiqueta="Tipo de trabajo" ayuda="Marca uno o más." error={errores.tiposTrabajo}>
+          <ChipsTiposTrabajo value={tipos} onChange={setTipos} />
+        </Grupo>
+
         <div className="grid gap-5 sm:grid-cols-2">
           <Campo id={`${id}-km`} label="Kilometraje" opcional error={errores.km}>
-            <Input id={`${id}-km`} value={km} onChange={(e) => setKm(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="123.456" />
+            <InputNumero id={`${id}-km`} value={km} onChange={setKm} maxDigitos={7} placeholder="123.456" />
           </Campo>
           <Campo id={`${id}-entrega`} label="Entrega estimada" opcional error={errores.entregaEstimadaAt}>
-            <Input id={`${id}-entrega`} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} className="" />
+            <SelectorFecha id={`${id}-entrega`} value={entrega} onChange={setEntrega} min={diaChile()} borrable placeholder="Sin fecha" />
           </Campo>
         </div>
 
@@ -303,7 +314,7 @@ function DatosRecepcion({ vehiculo }: { vehiculo: VehiculoDetalle }) {
             {([1, 2] as const).map((n) => {
               const ocupante = ocupados.get(n);
               return (
-                <Opcion key={n} activa={elevador === n} onClick={() => setElevador(n)} disabled={Boolean(ocupante)}>
+                <Opcion key={n} activa={elevador === n} onClick={() => setElevador(n)}>
                   <span className="flex flex-col leading-tight">
                     Elevador {n}
                     {ocupante && <span className="text-[11px] font-normal">Ocupado · {formatearPatente(ocupante.vehiculo.patente)}</span>}
@@ -312,6 +323,21 @@ function DatosRecepcion({ vehiculo }: { vehiculo: VehiculoDetalle }) {
               );
             })}
           </div>
+          {elevador && ocupados.get(elevador) && (
+            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground" role="status">
+              <TriangleAlertIcon className="size-4 text-warn" aria-hidden="true" />
+              Figura con {formatearPatente(ocupados.get(elevador)!.vehiculo.patente)} ({formatearNumeroOrden(ocupados.get(elevador)!.numero)}). Al recibir
+              este auto, esa orden queda sin elevador.
+              <Link
+                to="/ordenes/$ordenId"
+                params={{ ordenId: ocupados.get(elevador)!.id }}
+                target="_blank"
+                className="text-link underline-offset-4 hover:underline"
+              >
+                Ver {formatearNumeroOrden(ocupados.get(elevador)!.numero)}
+              </Link>
+            </p>
+          )}
         </Grupo>
 
         <Button type="submit" size="lg" disabled={crear.isPending} className="h-12 sm:self-start">

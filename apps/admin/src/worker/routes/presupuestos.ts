@@ -249,7 +249,7 @@ presupuestosRoutes.get('/', async (c) => {
   return c.json({ presupuestos: body });
 });
 
-/** Crea un borrador. Desde una orden toma su cliente y vehículo, y la pasa a "Presupuesto" si recién se recibió. */
+/** Crea el presupuesto (con sus ítems, si vienen). Desde una orden toma su cliente y vehículo, y la pasa a "Presupuesto" si recién se recibió. */
 presupuestosRoutes.post('/', async (c) => {
   const v = await validarJson(c, presupuestoInputSchema);
   if (!v.ok) return v.res;
@@ -284,7 +284,10 @@ presupuestosRoutes.post('/', async (c) => {
     createdAt: ahora,
     updatedAt: ahora,
   });
-  await insertar;
+  await db.batch([
+    insertar,
+    ...v.data.items.map((i) => db.insert(presupuestoItems).values({ id: nuevoId(), presupuestoId: id, ...i, createdAt: ahora })),
+  ]);
   if (ordenId) {
     const p = await db.query.presupuestos.findFirst({ columns: { numero: true }, where: eq(presupuestos.id, id) });
     const nombre = formatearNumeroPresupuesto(p!.numero);

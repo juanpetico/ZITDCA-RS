@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { clienteSchema, textoOpcional, vehiculoSchema } from './clientes';
-import { tipoItemSchema } from './ordenes';
+import { ordenItemInputSchema, tipoItemSchema } from './ordenes';
 
 /** Datos del taller que ve el cliente. Mantener igual que apps/web/src/data/site.ts. */
 export const TALLER = { nombre: "ZIT'DCA RS", whatsapp: '56944563675' } as const;
@@ -36,13 +36,17 @@ export const DIAS_LINK = 15;
 
 export const formatearNumeroPresupuesto = (n: number) => `P-${String(n).padStart(4, '0')}`;
 
-/** Crear: desde una orden (toma cliente y vehículo de ella) o suelto (cliente obligatorio). */
+/**
+ * Crear: desde una orden (toma cliente y vehículo de ella) o suelto (cliente obligatorio).
+ * El panel lo arma sin guardar y lo crea de una vez con sus ítems al apretar "Guardar".
+ */
 export const presupuestoInputSchema = z
   .object({
     ordenId: z.string().min(1).nullish(),
     clienteId: z.string().min(1).nullish(),
     vehiculoId: z.string().min(1).nullish(),
     notas: textoOpcional(2000),
+    items: z.array(ordenItemInputSchema).max(200).default([]),
   })
   .refine((p) => p.ordenId || p.clienteId || p.vehiculoId, { message: 'Elige la orden, el vehículo o el cliente', path: ['clienteId'] });
 export type PresupuestoInput = z.input<typeof presupuestoInputSchema>;

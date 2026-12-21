@@ -34,7 +34,7 @@ import {
   type OrdenDetalle,
   type OrdenListado,
 } from '@zitdcars/shared';
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { nuevoId } from '../auth/crypto';
 import { contiene, noEncontrado, validarJson } from '../lib/http';
 import type { AppEnv } from '../middleware';
@@ -44,21 +44,25 @@ type Evento = Pick<OrdenEventoFila, 'tipo' | 'texto'>;
 
 const evento = (ordenId: string, e: Evento) => ({ id: nuevoId(), ordenId, ...e, createdAt: new Date().toISOString() });
 
-const elevadorOcupado = (c: Context<AppEnv>, numero: number) =>
-  c.json(
-    {
-      error: 'elevador_ocupado',
-      campos: { elevador: `El elevador está ocupado por la ${formatearNumeroOrden(numero)}` },
-    },
-    409,
-  );
-
-/** ¿Otra orden activa ocupa ese elevador? Devuelve su número. */
-async function ocupanteElevador(db: Db, elevador: number, excepto?: string): Promise<number | null> {
+/** Otra orden activa que ocupa ese elevador, si la hay. */
+async function ocupanteElevador(db: Db, elevador: number, excepto?: string) {
   const condiciones = [eq(ordenes.elevador, elevador), inArray(ordenes.estado, [...ESTADOS_ACTIVOS])];
   if (excepto) condiciones.push(ne(ordenes.id, excepto));
-  const fila = await db.query.ordenes.findFirst({ columns: { numero: true }, where: and(...condiciones) });
-  return fila?.numero ?? null;
+  return (await db.query.ordenes.findFirst({ columns: { id: true, numero: true }, where: and(...condiciones) })) ?? null;
+}
+
+/**
+ * El panel se pone al día de una vez al final del día, así que un elevador "ocupado" puede ser un dato viejo.
+ * No se bloquea: el auto que lo tenía queda sin elevador y se anota en su bitácora.
+ */
+function bajarDelElevador(db: Db, ocupante: { id: string }, elevador: number, motivo: string) {
+  return [
+    db
+      .update(ordenes)
+      .set({ elevador: null, updatedAt: new Date().toISOString() })
+      .where(eq(ordenes.id, ocupante.id)),
+    db.insert(ordenEventos).values(evento(ocupante.id, { tipo: 'elevador', texto: `Bajado del elevador ${elevador}: ${motivo}` })),
+  ];
 }
 
 const textoItem = (i: { descripcion: string; cantidad: number; precioUnitario: number }) =>
@@ -157,10 +161,7 @@ ordenesRoutes.post('/', async (c) => {
   const db = c.get('db');
   const vehiculo = await db.query.vehiculos.findFirst({ columns: { id: true, clienteId: true }, where: eq(vehiculos.id, v.data.vehiculoId) });
   if (!vehiculo) return c.json({ error: 'datos_invalidos', campos: { vehiculoId: 'El vehículo no existe' } }, 400);
-  if (v.data.elevador) {
-    const ocupante = await ocupanteElevador(db, v.data.elevador);
-    if (ocupante) return elevadorOcupado(c, ocupante);
-  }
+  const ocupante = v.data.elevador ? await ocupanteElevador(db, v.data.elevador) : null;
 
   const id = nuevoId();
   const ahora = new Date().toISOString();
@@ -168,6 +169,7 @@ ordenesRoutes.post('/', async (c) => {
     v.data.km != null && `${v.data.km.toLocaleString('es-CL')} km`,
     v.data.combustible != null && `combustible ${NIVELES_COMBUSTIBLE[v.data.combustible]}`,
     v.data.elevador && `elevador ${v.data.elevador}`,
+    ocupante && `se bajó la ${formatearNumeroOrden(ocupante.numero)}`,
   ].filter(Boolean);
   await db.batch([
     db.insert(ordenes).values({
@@ -180,6 +182,7 @@ ordenesRoutes.post('/', async (c) => {
       km: v.data.km,
       combustible: v.data.combustible,
       motivoCliente: v.data.motivoCliente,
+      tiposTrabajo: v.data.tiposTrabajo,
       estadoRecepcion: v.data.estadoRecepcion,
       elevador: v.data.elevador,
       entregaEstimadaAt: v.data.entregaEstimadaAt,
@@ -188,6 +191,7 @@ ordenesRoutes.post('/', async (c) => {
       updatedAt: ahora,
     }),
     db.insert(ordenEventos).values(evento(id, { tipo: 'creada', texto: ['Vehículo recibido', ...detalles].join(' · ') })),
+    ...(ocupante && v.data.elevador ? bajarDelElevador(db, ocupante, v.data.elevador, 'lo ocupó un auto recién recibido') : []),
   ]);
   return c.json(await detalleOrden(db, id), 201);
 });
@@ -216,16 +220,17 @@ ordenesRoutes.patch('/:id', async (c) => {
     cambios.entregadoAt = d.estado === 'entregado' ? new Date().toISOString() : null;
     eventos.push({ tipo: 'estado', texto: `${NOMBRE_ESTADO[actual.estado]} → ${NOMBRE_ESTADO[d.estado]}` });
   }
-  // Al salir del taller el elevador queda libre.
+  // Al salir del taller el elevador queda libre. Al pasar a "Listo" también (un auto terminado casi nunca
+  // sigue arriba), salvo que el mismo cambio diga otro elevador.
   const sale = !ESTADOS_ACTIVOS.includes(estadoFinal);
-  const elevador = sale ? null : d.elevador !== undefined ? d.elevador : actual.elevador;
+  const pasaAListo = d.estado === 'listo' && actual.estado !== 'listo';
+  const elevador = sale ? null : d.elevador !== undefined ? d.elevador : pasaAListo ? null : actual.elevador;
+  let desplazar: Awaited<ReturnType<typeof ocupanteElevador>> = null;
   if (elevador !== actual.elevador) {
-    if (elevador) {
-      const ocupante = await ocupanteElevador(db, elevador, id);
-      if (ocupante) return elevadorOcupado(c, ocupante);
-    }
+    if (elevador) desplazar = await ocupanteElevador(db, elevador, id);
     cambios.elevador = elevador;
-    eventos.push({ tipo: 'elevador', texto: elevador ? `Al elevador ${elevador}` : `Bajado del elevador ${actual.elevador}` });
+    const texto = elevador ? `Al elevador ${elevador}` : `Bajado del elevador ${actual.elevador}`;
+    eventos.push({ tipo: 'elevador', texto: desplazar ? `${texto} (se bajó la ${formatearNumeroOrden(desplazar.numero)})` : texto });
   }
   if (d.faltaRepuesto !== undefined && d.faltaRepuesto !== actual.faltaRepuesto) {
     cambios.faltaRepuesto = d.faltaRepuesto;
@@ -244,6 +249,10 @@ ordenesRoutes.patch('/:id', async (c) => {
   if (d.motivoCliente !== undefined && d.motivoCliente !== actual.motivoCliente) {
     cambios.motivoCliente = d.motivoCliente;
     datos.push('motivo');
+  }
+  if (d.tiposTrabajo !== undefined && [...d.tiposTrabajo].sort().join() !== [...actual.tiposTrabajo].sort().join()) {
+    cambios.tiposTrabajo = d.tiposTrabajo;
+    datos.push('tipo de trabajo');
   }
   if (d.estadoRecepcion !== undefined && JSON.stringify(d.estadoRecepcion) !== JSON.stringify(actual.estadoRecepcion)) {
     cambios.estadoRecepcion = d.estadoRecepcion;
@@ -265,6 +274,7 @@ ordenesRoutes.patch('/:id', async (c) => {
         .set({ ...cambios, updatedAt: new Date().toISOString() })
         .where(eq(ordenes.id, id)),
       ...eventos.map((e) => db.insert(ordenEventos).values(evento(id, e))),
+      ...(desplazar && elevador ? bajarDelElevador(db, desplazar, elevador, `lo ocupó la ${formatearNumeroOrden(actual.numero)}`) : []),
     ]);
   }
   return c.json(await detalleOrden(db, id));

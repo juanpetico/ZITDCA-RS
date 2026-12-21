@@ -1,0 +1,1 @@
+ALTER TABLE `ordenes` ADD `tipos_trabajo` text DEFAULT '[]' NOT NULL;

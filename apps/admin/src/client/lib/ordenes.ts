@@ -43,7 +43,11 @@ function useActualizarOrden() {
   const queryClient = useQueryClient();
   return (o: OrdenDetalle) => {
     queryClient.setQueryData(clavesOrdenes.detalle(o.id), o);
-    void queryClient.invalidateQueries({ queryKey: clavesOrdenes.todo, predicate: (q) => q.queryKey[1] === 'lista' });
+    // Listados y fichas de otras órdenes: un cambio de elevador puede bajar a otro auto.
+    void queryClient.invalidateQueries({
+      queryKey: clavesOrdenes.todo,
+      predicate: (q) => q.queryKey[1] === 'lista' || (q.queryKey[1] === 'detalle' && q.queryKey[2] !== o.id),
+    });
   };
 }
 
@@ -141,3 +145,16 @@ export function mensajesWhatsApp(o: OrdenDetalle): { etiqueta: string; texto: st
     { etiqueta: 'Mensaje libre', texto: `Hola ${nombre}, te escribimos de ZIT'DCA RS por tu ${auto}: ` },
   ];
 }
+
+/** Cambia de qué momento es una foto ya subida (recepción, antes o después). */
+export function useCambiarTipoFoto() {
+  const actualizar = useActualizarOrden();
+  return useMutation({
+    mutationFn: ({ fotoId, tipo }: { fotoId: string; tipo: TipoFotoOrden }) =>
+      api(`/api/fotos/${encodeURIComponent(fotoId)}`, ordenDetalleSchema, { method: 'PATCH', body: { tipo } }),
+    onSuccess: actualizar,
+  });
+}
+
+/** Los tipos que se eligen en la orden (el respaldo de presupuestos va aparte). */
+export type TipoFotoOrden = 'recepcion' | 'antes' | 'despues';

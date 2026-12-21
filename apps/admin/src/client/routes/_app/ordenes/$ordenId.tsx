@@ -4,6 +4,7 @@ import {
   NIVELES_COMBUSTIBLE,
   NOMBRE_ESTADO,
   formatearNumeroOrden,
+  formatearPatente,
   formatearTelefono,
   linkWhatsApp,
   type EstadoOrden,
@@ -25,12 +26,16 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { ChipsTiposTrabajo, EtiquetasTiposTrabajo } from '@/components/ordenes/tipos-trabajo';
 import { Campo } from '@/components/campo';
+import { InputNumero } from '@/components/input-numero';
+import { SelectorFecha } from '@/components/selector-fecha';
 import { FichaCargando, FichaError } from '@/components/estado-carga';
 import { PagosOrden } from '@/components/caja/pagos-orden';
 import { Bitacora } from '@/components/ordenes/bitacora';
 import { EstadoBadge } from '@/components/ordenes/estado-orden';
 import { FotosOrden } from '@/components/ordenes/fotos-orden';
+import { InformeEntregaOrden } from '@/components/ordenes/informe-entrega';
 import { ItemsOrden } from '@/components/ordenes/items-orden';
 import { Patente } from '@/components/patente';
 import { PresupuestosOrden } from '@/components/presupuestos/presupuestos-orden';
@@ -54,11 +59,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, mensajeDeError } from '@/lib/api';
-import { fechaHora } from '@/lib/formato';
-import { mensajesWhatsApp, ordenQuery, useCambiarOrden } from '@/lib/ordenes';
+import { fechaHora, numeroAInput } from '@/lib/formato';
+import { mensajesWhatsApp, ordenesQuery, ordenQuery, useCambiarOrden } from '@/lib/ordenes';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_app/ordenes/$ordenId')({
@@ -80,6 +84,8 @@ const siguiente = (e: EstadoOrden) => (e === 'cancelada' ? null : (FLUJO[FLUJO.i
 
 function Orden({ orden: o }: { orden: OrdenDetalle }) {
   const cambiar = useCambiarOrden(o.id);
+  const activas = useQuery(ordenesQuery({ estado: 'activas' }));
+  const ocupanteDe = (n: number) => activas.data?.ordenes.find((x) => x.elevador === n && x.id !== o.id);
   const [confirmar, setConfirmar] = useState<EstadoOrden | null>(null);
   const proximo = siguiente(o.estado);
   const IconoCliente = o.cliente.tipo === 'empresa' ? Building2Icon : UserRoundIcon;
@@ -87,7 +93,7 @@ function Orden({ orden: o }: { orden: OrdenDetalle }) {
   function aplicar(cambios: OrdenCambios, exito?: string) {
     cambiar.mutate(cambios, {
       onSuccess: () => exito && toast.success(exito),
-      onError: (e) => toast.error(e instanceof ApiError && e.campos.elevador ? e.campos.elevador : mensajeDeError(e)),
+      onError: (e) => toast.error(mensajeDeError(e)),
     });
   }
 
@@ -185,7 +191,15 @@ function Orden({ orden: o }: { orden: OrdenDetalle }) {
                 role="radio"
                 aria-checked={o.elevador === n}
                 disabled={cambiar.isPending}
-                onClick={() => o.elevador !== n && aplicar({ elevador: n })}
+                title={n !== null && ocupanteDe(n) ? `Figura con ${formatearPatente(ocupanteDe(n)!.vehiculo.patente)}: al elegirlo, esa orden queda sin elevador` : undefined}
+                onClick={() => {
+                  if (o.elevador === n) return;
+                  const ocupante = n !== null ? ocupanteDe(n) : undefined;
+                  aplicar(
+                    { elevador: n },
+                    ocupante ? `Elevador ${n}. La ${formatearNumeroOrden(ocupante.numero)} (${formatearPatente(ocupante.vehiculo.patente)}) quedó sin elevador.` : undefined,
+                  );
+                }}
                 className={cn(
                   'h-9 rounded-md px-3 text-xs font-semibold transition-colors',
                   o.elevador === n ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
@@ -210,6 +224,7 @@ function Orden({ orden: o }: { orden: OrdenDetalle }) {
         </div>
         <div className="flex flex-col gap-6">
           <Recepcion orden={o} />
+          {o.estado !== 'cancelada' && <InformeEntregaOrden orden={o} />}
           <NotasInternas orden={o} />
           <Bitacora orden={o} />
         </div>
@@ -276,6 +291,7 @@ function Recepcion({ orden: o }: { orden: OrdenDetalle }) {
         </Button>
       </div>
       <p className="text-sm whitespace-pre-line">{o.motivoCliente}</p>
+      <EtiquetasTiposTrabajo tipos={o.tiposTrabajo} />
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <Dato termino="Recibido">{fechaHora(o.ingresoAt)}</Dato>
         <Dato termino="Kilometraje">{o.km != null && `${o.km.toLocaleString('es-CL')} km`}</Dato>
@@ -334,14 +350,16 @@ function EditarRecepcion({ orden: o, open, onOpenChange }: { orden: OrdenDetalle
   const id = useId();
   const cambiar = useCambiarOrden(o.id);
   const [motivo, setMotivo] = useState(o.motivoCliente);
-  const [km, setKm] = useState(o.km != null ? String(o.km) : '');
+  const [tipos, setTipos] = useState(o.tiposTrabajo);
+  const [km, setKm] = useState(numeroAInput(o.km));
   const [entrega, setEntrega] = useState(o.entregaEstimadaAt ?? '');
   const [errores, setErrores] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open) {
       setMotivo(o.motivoCliente);
-      setKm(o.km != null ? String(o.km) : '');
+      setTipos(o.tiposTrabajo);
+      setKm(numeroAInput(o.km));
       setEntrega(o.entregaEstimadaAt ?? '');
       setErrores({});
     }
@@ -349,7 +367,7 @@ function EditarRecepcion({ orden: o, open, onOpenChange }: { orden: OrdenDetalle
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl tracking-wide">Editar recepción</DialogTitle>
           <DialogDescription>Los cambios quedan anotados en la bitácora.</DialogDescription>
@@ -360,7 +378,7 @@ function EditarRecepcion({ orden: o, open, onOpenChange }: { orden: OrdenDetalle
           onSubmit={(e) => {
             e.preventDefault();
             cambiar.mutate(
-              { motivoCliente: motivo, km, entregaEstimadaAt: entrega || null },
+              { motivoCliente: motivo, tiposTrabajo: tipos, km, entregaEstimadaAt: entrega || null },
               {
                 onSuccess: () => onOpenChange(false),
                 onError: (err) => (err instanceof ApiError ? setErrores(err.campos) : toast.error(mensajeDeError(err))),
@@ -371,12 +389,16 @@ function EditarRecepcion({ orden: o, open, onOpenChange }: { orden: OrdenDetalle
           <Campo id={`${id}-motivo`} label="¿Qué pide el cliente?" error={errores.motivoCliente}>
             <Textarea id={`${id}-motivo`} value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} />
           </Campo>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">Tipo de trabajo</legend>
+            <ChipsTiposTrabajo value={tipos} onChange={setTipos} />
+          </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id={`${id}-km`} label="Kilometraje" opcional error={errores.km}>
-              <Input id={`${id}-km`} value={km} onChange={(e) => setKm(e.target.value)} inputMode="numeric" />
+              <InputNumero id={`${id}-km`} value={km} onChange={setKm} maxDigitos={7} />
             </Campo>
             <Campo id={`${id}-entrega`} label="Entrega estimada" opcional error={errores.entregaEstimadaAt}>
-              <Input id={`${id}-entrega`} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} className="" />
+              <SelectorFecha id={`${id}-entrega`} value={entrega} onChange={setEntrega} borrable placeholder="Sin fecha" />
             </Campo>
           </div>
           <DialogFooter className="gap-2">

@@ -92,6 +92,8 @@ export const vehiculos = sqliteTable(
 );
 
 export const ESTADOS_ORDEN = ['recibido', 'presupuesto', 'en_reparacion', 'listo', 'entregado', 'cancelada'] as const;
+/** Igual que `TIPOS_TRABAJO` en @zitdcars/shared. */
+export const TIPOS_TRABAJO = ['mantencion', 'frenos', 'suspension', 'motor', 'transmision', 'electrico', 'aire', 'diagnostico'] as const;
 
 /**
  * Órdenes de trabajo. `numero` es correlativo (se muestra como OT-0001). `cliente_id` es el
@@ -116,6 +118,8 @@ export const ordenes = sqliteTable(
     /** Nivel de combustible en cuartos: 0 (reserva) a 4 (lleno). */
     combustible: integer('combustible'),
     motivoCliente: text('motivo_cliente').notNull(),
+    /** JSON con los tipos de trabajo (`TIPOS_TRABAJO`): sirve para contar qué llega más. */
+    tiposTrabajo: text('tipos_trabajo', { mode: 'json' }).$type<(typeof TIPOS_TRABAJO)[number][]>().notNull().default(sql`'[]'`),
     /** JSON `{ danos: string[], nota: string | null }` con el estado al recibir. */
     estadoRecepcion: text('estado_recepcion', { mode: 'json' }).$type<{ danos: string[]; nota: string | null }>().notNull(),
     elevador: integer('elevador'),
@@ -144,7 +148,7 @@ export const ordenItems = sqliteTable(
     ordenId: text('orden_id')
       .notNull()
       .references(() => ordenes.id, { onDelete: 'cascade' }),
-    tipo: text('tipo', { enum: ['mano_obra', 'repuesto'] }).notNull(),
+    tipo: text('tipo', { enum: ['mano_obra', 'repuesto', 'mixto'] }).notNull(),
     descripcion: text('descripcion').notNull(),
     cantidad: real('cantidad').notNull(),
     precioUnitario: integer('precio_unitario').notNull(),
@@ -231,7 +235,7 @@ export const presupuestoItems = sqliteTable(
     presupuestoId: text('presupuesto_id')
       .notNull()
       .references(() => presupuestos.id, { onDelete: 'cascade' }),
-    tipo: text('tipo', { enum: ['mano_obra', 'repuesto'] }).notNull(),
+    tipo: text('tipo', { enum: ['mano_obra', 'repuesto', 'mixto'] }).notNull(),
     descripcion: text('descripcion').notNull(),
     cantidad: real('cantidad').notNull(),
     precioUnitario: integer('precio_unitario').notNull(),

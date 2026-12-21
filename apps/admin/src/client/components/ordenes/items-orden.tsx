@@ -1,18 +1,30 @@
-import { formatearCLP, ordenItemInputSchema, type OrdenDetalle, type OrdenItemInput, type TipoItem } from '@zitdcars/shared';
-import type { UseMutationResult } from '@tanstack/react-query';
-import { CheckIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, WrenchIcon, PackageIcon, XIcon } from 'lucide-react';
+import { NOMBRE_TIPO_ITEM, formatearCLP, ordenItemInputSchema, type OrdenDetalle, type OrdenItemInput, type TipoItem } from '@zitdcars/shared';
+import { CheckIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { erroresZod } from '@/components/campo';
+import { InputNumero } from '@/components/input-numero';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError, mensajeDeError } from '@/lib/api';
+import { numeroAInput } from '@/lib/formato';
 import { useGuardarItem, useQuitarItem } from '@/lib/ordenes';
 import { cn } from '@/lib/utils';
+import { IconoTipoItem } from './icono-tipo-item';
 
-const NOMBRE_TIPO: Record<TipoItem, string> = { mano_obra: 'Mano de obra', repuesto: 'Repuesto' };
+/** En el selector va "Ambos" para que quepan los tres en el celular; en el resto, el nombre completo. */
+const TIPOS: { valor: TipoItem; texto: string; ejemplo: string }[] = [
+  { valor: 'mano_obra', texto: 'Mano de obra', ejemplo: 'Ej: Cambio de pastillas delanteras' },
+  { valor: 'repuesto', texto: 'Repuesto', ejemplo: 'Ej: Pastillas de freno Bosch' },
+  { valor: 'mixto', texto: 'Ambos', ejemplo: 'Ej: Cambio de pastillas delanteras (incluye pastillas)' },
+];
 
-export const NOMBRE_TIPO_ITEM = NOMBRE_TIPO;
+/** Subtotales por tipo, en este orden. */
+const SUBTOTALES: { tipo: TipoItem; texto: string }[] = [
+  { tipo: 'mano_obra', texto: 'Mano de obra' },
+  { tipo: 'repuesto', texto: 'Repuestos' },
+  { tipo: 'mixto', texto: 'Mano de obra y repuesto' },
+];
 
 /** Lo mínimo que necesita el editor: sirve para ítems de orden y de presupuesto. */
 export interface ItemEditable {
@@ -25,8 +37,13 @@ export interface ItemEditable {
   aprobado?: boolean | null;
 }
 
-type GuardarItem = UseMutationResult<unknown, Error, OrdenItemInput & { itemId?: string }>;
-type QuitarItem = UseMutationResult<unknown, Error, string>;
+/** Lo que usa el editor de una mutación: sirve una de React Query o una lista en memoria (presupuesto sin guardar). */
+interface Accion<V> {
+  isPending: boolean;
+  mutate(v: V, opts?: { onSuccess?: () => void; onError?: (e: Error) => void }): void;
+}
+export type GuardarItem = Accion<OrdenItemInput & { itemId?: string }>;
+export type QuitarItem = Accion<string>;
 
 const subtotal = (items: ItemEditable[]) => Math.round(items.reduce((s, i) => s + i.cantidad * i.precioUnitario, 0));
 
@@ -68,8 +85,8 @@ export function EditorItems({
   pie?: ReactNode;
 }) {
   const [editando, setEditando] = useState<string | 'nuevo' | null>(null);
-  const manoObra = items.filter((i) => i.tipo === 'mano_obra');
-  const repuestos = items.filter((i) => i.tipo === 'repuesto');
+  // Desglose solo si hay más de un tipo: con uno solo, el total ya lo dice todo.
+  const desglose = SUBTOTALES.map((t) => ({ ...t, items: items.filter((i) => i.tipo === t.tipo) })).filter((t) => t.items.length > 0);
 
   return (
     <section aria-labelledby="items" className="flex flex-col gap-3 rounded-xl border border-sidebar-border bg-card p-4 md:p-5">
@@ -97,11 +114,7 @@ export function EditorItems({
               </li>
             ) : (
               <li key={i.id} className={cn('group flex items-center gap-3 py-2.5', i.aprobado === false && 'text-muted-foreground')}>
-                {i.tipo === 'mano_obra' ? (
-                  <WrenchIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Mano de obra" />
-                ) : (
-                  <PackageIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Repuesto" />
-                )}
+                <IconoTipoItem tipo={i.tipo} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={cn('text-sm', i.aprobado === false && 'line-through')}>{i.descripcion}</span>
                   <span className="text-[13px] text-muted-foreground tabular-nums">
@@ -146,18 +159,13 @@ export function EditorItems({
 
       {items.length > 0 && (
         <dl className="flex flex-col gap-1 border-t border-sidebar-border pt-3 text-sm">
-          {manoObra.length > 0 && repuestos.length > 0 && (
-            <>
-              <div className="flex justify-between text-muted-foreground">
-                <dt>Mano de obra</dt>
-                <dd className="tabular-nums">{formatearCLP(subtotal(manoObra))}</dd>
+          {desglose.length > 1 &&
+            desglose.map((t) => (
+              <div key={t.tipo} className="flex justify-between text-muted-foreground">
+                <dt>{t.texto}</dt>
+                <dd className="tabular-nums">{formatearCLP(subtotal(t.items))}</dd>
               </div>
-              <div className="flex justify-between text-muted-foreground">
-                <dt>Repuestos</dt>
-                <dd className="tabular-nums">{formatearCLP(subtotal(repuestos))}</dd>
-              </div>
-            </>
-          )}
+            ))}
           <div className="flex justify-between text-base font-semibold">
             <dt>Total</dt>
             <dd className="font-heading text-xl tracking-wide tabular-nums">{formatearCLP(total)}</dd>
@@ -173,8 +181,8 @@ function FormularioItem({ guardar, item, onListo }: { guardar: GuardarItem; item
   const id = useId();
   const [tipo, setTipo] = useState<TipoItem>(item?.tipo ?? 'mano_obra');
   const [descripcion, setDescripcion] = useState(item?.descripcion ?? '');
-  const [cantidad, setCantidad] = useState(item ? String(item.cantidad).replace('.', ',') : '1');
-  const [precio, setPrecio] = useState(item ? String(item.precioUnitario) : '');
+  const [cantidad, setCantidad] = useState(item ? numeroAInput(item.cantidad) : '1');
+  const [precio, setPrecio] = useState(item ? numeroAInput(item.precioUnitario) : '');
   const [errores, setErrores] = useState<Record<string, string>>({});
 
   function enviar(e: FormEvent) {
@@ -198,49 +206,53 @@ function FormularioItem({ guardar, item, onListo }: { guardar: GuardarItem; item
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-3 rounded-lg bg-secondary p-3">
-      <div role="radiogroup" aria-label="Tipo de ítem" className="grid grid-cols-2 gap-1 rounded-lg bg-sidebar p-1">
-        {(['mano_obra', 'repuesto'] as const).map((t) => (
+      <div role="radiogroup" aria-label="Tipo de ítem" className="grid grid-cols-3 gap-1 rounded-lg bg-sidebar p-1">
+        {TIPOS.map((t) => (
           <button
-            key={t}
+            key={t.valor}
             type="button"
             role="radio"
-            aria-checked={tipo === t}
-            onClick={() => setTipo(t)}
+            aria-checked={tipo === t.valor}
+            aria-label={NOMBRE_TIPO_ITEM[t.valor]}
+            onClick={() => setTipo(t.valor)}
             className={cn(
-              'h-9 rounded-md text-sm font-semibold transition-colors',
-              tipo === t ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
+              'h-9 rounded-md px-1 text-sm font-semibold transition-colors',
+              tipo === t.valor ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-realce',
             )}
           >
-            {NOMBRE_TIPO[t]}
+            {t.texto}
           </button>
         ))}
       </div>
+      {tipo === 'mixto' && (
+        <p className="-mt-1 text-xs text-muted-foreground">Un solo precio que incluye la mano de obra y el repuesto.</p>
+      )}
       <Input
         aria-label="Descripción"
         aria-invalid={errores.descripcion ? true : undefined}
-        placeholder={tipo === 'mano_obra' ? 'Ej: Cambio de pastillas delanteras' : 'Ej: Pastillas de freno Bosch'}
+        placeholder={TIPOS.find((t) => t.valor === tipo)!.ejemplo}
         value={descripcion}
         onChange={(e) => setDescripcion(e.target.value)}
         maxLength={200}
         autoFocus
       />
       <div className="grid grid-cols-[5.5rem_1fr] gap-2">
-        <Input
+        <InputNumero
           aria-label="Cantidad"
           aria-invalid={errores.cantidad ? true : undefined}
           value={cantidad}
-          onChange={(e) => setCantidad(e.target.value)}
-          inputMode="decimal"
+          onChange={setCantidad}
+          decimales
+          maxDigitos={5}
         />
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-          <Input
+          <InputNumero
             id={`${id}-precio`}
             aria-label="Precio unitario"
             aria-invalid={errores.precioUnitario ? true : undefined}
             value={precio}
-            onChange={(e) => setPrecio(e.target.value)}
-            inputMode="numeric"
+            onChange={setPrecio}
             placeholder="Precio unitario"
             className="pl-7"
           />
