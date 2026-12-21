@@ -21,7 +21,6 @@ import {
 } from '@zitdcars/db';
 import {
   MEDIOS_PAGO,
-  NOMBRE_CATEGORIA,
   NOMBRE_MEDIO_PAGO,
   anulacionSchema,
   categoriaMovimientoSchema,
@@ -29,8 +28,6 @@ import {
   diaChile,
   diaSchema,
   formatearCLP,
-  formatearNumeroOrden,
-  formatearPatente,
   medioPagoSchema,
   movimientoInputSchema,
   tipoMovimientoSchema,
@@ -44,12 +41,12 @@ import {
 } from '@zitdcars/shared';
 import { Hono, type Context } from 'hono';
 import { nuevoId } from '../auth/crypto';
-import { cabecerasCsv, documentoCsv, fechaCsv } from '../lib/csv';
 import { contiene, noEncontrado, validarJson } from '../lib/http';
 import type { AppEnv } from '../middleware';
 
 const LIMITE_LISTA = 500;
-const LIMITE_CSV = 20_000;
+/** Tope de movimientos de un día (cierre de caja). */
+const LIMITE_DIA = 20_000;
 
 const diaCerrado = (c: Context<AppEnv>, dia: string) =>
   c.json({ error: 'dia_cerrado', dia, campos: { fecha: 'La caja de ese día ya está cerrada' } }, 409);
@@ -208,28 +205,6 @@ function filtrosMovimientos(c: Context<AppEnv>): Filtros {
   return { condiciones };
 }
 
-// ---- CSV ----
-
-function movimientosCsv(movimientos: Movimiento[]): string {
-  const encabezado = ['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Orden', 'Patente', 'Cliente', 'Medio', 'Monto', 'Estado', 'Motivo de anulación'];
-  return documentoCsv(
-    encabezado,
-    movimientos.map((m) => [
-      fechaCsv(m.fecha),
-      m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto',
-      NOMBRE_CATEGORIA[m.categoria],
-      m.concepto,
-      m.orden ? formatearNumeroOrden(m.orden.numero) : null,
-      m.orden ? formatearPatente(m.orden.patente) : null,
-      m.orden?.cliente ?? null,
-      NOMBRE_MEDIO_PAGO[m.medio],
-      m.monto,
-      m.anulado ? 'Anulado' : 'Vigente',
-      m.motivoAnulacion,
-    ]),
-  );
-}
-
 // ---- Rutas ----
 
 export const cajaRoutes = new Hono<AppEnv>();
@@ -244,17 +219,6 @@ cajaRoutes.get('/movimientos', async (c) => {
     resumen: totales,
     truncado: filas.length > LIMITE_LISTA,
   });
-});
-
-cajaRoutes.get('/movimientos.csv', async (c) => {
-  const db = c.get('db');
-  const { condiciones, error } = filtrosMovimientos(c);
-  if (error) return c.json({ error: 'datos_invalidos', campos: { [error]: 'Filtro no válido' } }, 400);
-  const filas = await consultaMovimientos(db, condiciones).limit(LIMITE_CSV);
-  const desde = c.req.query('desde');
-  const hasta = c.req.query('hasta');
-  const nombre = `caja${desde ? `_${desde}` : ''}${hasta && hasta !== desde ? `_a_${hasta}` : ''}.csv`;
-  return c.body(movimientosCsv(filas.map(aMovimiento)), 200, cabecerasCsv(nombre));
 });
 
 cajaRoutes.post('/movimientos', async (c) => {
@@ -337,7 +301,7 @@ const aCierre = (f: CierreCajaFila): Cierre => ({ ...f });
 async function diaCaja(db: Db, dia: string): Promise<DiaCaja> {
   const condiciones = [eq(movimientosCaja.dia, dia)];
   const [filas, totales, cierres, anterior] = await Promise.all([
-    consultaMovimientos(db, condiciones).limit(LIMITE_CSV),
+    consultaMovimientos(db, condiciones).limit(LIMITE_DIA),
     resumen(db, condiciones),
     db.query.cierresCaja.findMany({ where: eq(cierresCaja.dia, dia), orderBy: desc(cierresCaja.createdAt) }),
     db.query.cierresCaja.findFirst({

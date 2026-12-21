@@ -41,7 +41,7 @@ export function AppShell({ username }: { username: string }) {
       <BarraLateral username={username} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-4 backdrop-blur lg:hidden print:hidden">
           <Link to="/" aria-label="Ir a Hoy">
             <Marca subtitulo={null} tamano="sm" />
           </Link>
@@ -52,7 +52,7 @@ export function AppShell({ username }: { username: string }) {
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-6 px-4 pt-5 pb-28 md:px-8 md:pt-7 lg:pb-10">
+        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-6 px-4 pt-5 pb-28 md:px-8 md:pt-7 lg:pb-10 print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>
@@ -65,7 +65,7 @@ export function AppShell({ username }: { username: string }) {
 
 function BarraLateral({ username }: { username: string }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 lg:flex print:hidden">
       <Link to="/" className="px-2 pb-5" aria-label="Ir a Hoy">
         <Marca />
       </Link>
@@ -139,7 +139,7 @@ function BarraInferior() {
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
     >
       <div className="grid grid-cols-5">
         {SECCIONES_MOVIL.map((to) => {

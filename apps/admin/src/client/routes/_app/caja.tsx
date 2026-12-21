@@ -18,7 +18,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  DownloadIcon,
   LoaderIcon,
   Loader2Icon,
   LockIcon,
@@ -34,6 +33,8 @@ import { AnularDialog } from '@/components/caja/anular-dialog';
 import { ListaMovimientos } from '@/components/caja/lista-movimientos';
 import { NuevoMovimiento, type OrdenElegida } from '@/components/caja/nuevo-movimiento';
 import { Campo } from '@/components/campo';
+import { InputNumero } from '@/components/input-numero';
+import { SelectorFecha } from '@/components/selector-fecha';
 import { Encabezado } from '@/components/encabezado';
 import { Opciones } from '@/components/opciones';
 import { EstadoBadge } from '@/components/ordenes/estado-orden';
@@ -45,8 +46,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useDebounced } from '@/hooks/use-debounced';
 import { ApiError, mensajeDeError } from '@/lib/api';
-import { diaCajaQuery, movimientosQuery, porCobrarQuery, urlCsv, useAnularCierre, useCerrarCaja, type FiltroMovimientos } from '@/lib/caja';
-import { fechaHora, formatearMontoInput, haceCuanto, nombreDia, sumarDias } from '@/lib/formato';
+import { diaCajaQuery, movimientosQuery, porCobrarQuery, useAnularCierre, useCerrarCaja, type FiltroMovimientos } from '@/lib/caja';
+import { fechaHora, haceCuanto, numeroAInput, nombreDia, sumarDias } from '@/lib/formato';
 import { cn } from '@/lib/utils';
 
 const VISTAS = ['dia', 'historial', 'cobrar'] as const;
@@ -198,16 +199,15 @@ function VistaDia() {
         </Button>
         <div className="flex min-w-0 flex-1 flex-col items-center">
           <span className="font-heading text-lg font-semibold tracking-wide first-letter:uppercase">{dia === hoy ? 'Hoy' : nombreDia(dia)}</span>
-          <label className="relative text-xs text-muted-foreground">
-            <span className="sr-only">Elegir día</span>
-            <input
-              type="date"
-              value={dia}
-              max={hoy}
-              onChange={(e) => e.target.value && ir(e.target.value)}
-              className="bg-transparent text-center"
-            />
-          </label>
+          <SelectorFecha
+            value={dia}
+            max={hoy}
+            onChange={ir}
+            variant="ghost"
+            size="sm"
+            aria-label="Elegir día"
+            className="h-7 text-xs text-muted-foreground"
+          />
         </div>
         <Button size="icon" variant="outline" aria-label="Día siguiente" disabled={dia >= hoy} onClick={() => ir(sumarDias(dia, 1))}>
           <ChevronRightIcon aria-hidden="true" />
@@ -238,7 +238,7 @@ function CierreCaja({ d, esFuturo }: { d: DiaCaja; esFuturo: boolean }) {
   const cerrar = useCerrarCaja();
   const anular = useAnularCierre();
   const [anulando, setAnulando] = useState(false);
-  const [fondo, setFondo] = useState(d.fondoSugerido ? d.fondoSugerido.toLocaleString('es-CL') : '');
+  const [fondo, setFondo] = useState(d.fondoSugerido ? numeroAInput(d.fondoSugerido) : '');
   const [contado, setContado] = useState('');
   const [nota, setNota] = useState('');
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -321,23 +321,19 @@ function CierreCaja({ d, esFuturo }: { d: DiaCaja; esFuturo: boolean }) {
           <p className="text-sm text-muted-foreground">Cuenta el efectivo al final del día y compáralo con lo que debería haber.</p>
           <div className="grid grid-cols-2 gap-3">
             <Campo id={`${id}-fondo`} label="Fondo inicial" error={errores.fondoInicial}>
-              <Input
+              <InputNumero
                 id={`${id}-fondo`}
-                inputMode="numeric"
-                autoComplete="off"
                 value={fondo}
-                onChange={(e) => setFondo(formatearMontoInput(e.target.value))}
+                onChange={setFondo}
                 placeholder="0"
                 className="tabular-nums"
               />
             </Campo>
             <Campo id={`${id}-contado`} label="Efectivo contado" error={errores.efectivoContado}>
-              <Input
+              <InputNumero
                 id={`${id}-contado`}
-                inputMode="numeric"
-                autoComplete="off"
                 value={contado}
-                onChange={(e) => setContado(formatearMontoInput(e.target.value))}
+                onChange={setContado}
                 placeholder="0"
                 className="tabular-nums"
               />
@@ -445,11 +441,11 @@ function VistaHistorial() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-[auto_auto_1fr]">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Desde
-            <Input type="date" value={desde} max={hasta} onChange={(e) => e.target.value && cambiar({ desde: e.target.value })} className="" />
+            <SelectorFecha value={desde} max={hasta} onChange={(d) => cambiar({ desde: d })} aria-label="Desde" />
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Hasta
-            <Input type="date" value={hasta} min={desde} max={hoy} onChange={(e) => e.target.value && cambiar({ hasta: e.target.value })} className="" />
+            <SelectorFecha value={hasta} min={desde} max={hoy} onChange={(d) => cambiar({ hasta: d })} aria-label="Hasta" />
           </label>
           <div className="relative col-span-2 self-end md:col-span-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -497,11 +493,6 @@ function VistaHistorial() {
             <input type="checkbox" checked={!!search.anulados} onChange={(e) => cambiar({ anulados: e.target.checked || undefined })} className="size-4 accent-primary" />
             Mostrar anulados
           </label>
-          <Button asChild variant="outline" size="sm" className="md:ml-auto">
-            <a href={urlCsv(filtro)} download>
-              <DownloadIcon aria-hidden="true" /> Exportar CSV
-            </a>
-          </Button>
         </div>
       </div>
 
@@ -516,7 +507,7 @@ function VistaHistorial() {
             <Vacio titulo="Sin movimientos" texto={search.q ? `Nada coincide con “${search.q}” en este período.` : 'No hay movimientos en este período.'} />
           )}
           {data.truncado && (
-            <p className="text-center text-xs text-muted-foreground">Se muestran los 500 más recientes. Acota el período o exporta el CSV para verlos todos.</p>
+            <p className="text-center text-xs text-muted-foreground">Se muestran los 500 más recientes. Acota el período o la búsqueda para ver el resto.</p>
           )}
         </>
       )}

@@ -18,13 +18,10 @@ import {
 } from '@zitdcars/db';
 import {
   DIAS_INFORME,
-  NOMBRE_ESTADO,
   TALLER,
   diaChile,
   enlaceInformeInputSchema,
   filtroHistorialSchema,
-  formatearNumeroOrden,
-  formatearPatente,
   opcionesInformeSchema,
   totalItems,
   type EnlaceInforme,
@@ -34,7 +31,6 @@ import {
 } from '@zitdcars/shared';
 import { Hono, type Context } from 'hono';
 import { nuevoId, randomToken, sha256Hex } from '../auth/crypto';
-import { cabecerasCsv, documentoCsv, fechaCsv } from '../lib/csv';
 import { noEncontrado, validarJson } from '../lib/http';
 import { dentroDelLimite } from '../lib/limite';
 import { ipCliente, type AppEnv } from '../middleware';
@@ -125,54 +121,6 @@ async function armarInforme(db: Db, tipo: TipoInforme, p: Pedido, publico: boole
   };
 }
 
-/** Una fila por ítem (o una por orden si no tiene ítems). */
-function informeCsv(inf: Informe): string {
-  const { precios, km } = inf.opciones;
-  const encabezado = [
-    'Orden',
-    'Ingreso',
-    'Entrega',
-    'Patente',
-    'Vehículo',
-    ...(km ? ['Km'] : []),
-    'Estado',
-    'Motivo',
-    'Tipo',
-    'Trabajo o repuesto',
-    'Cantidad',
-    ...(precios ? ['Precio unitario', 'Subtotal'] : []),
-  ];
-  const filas: (string | number | null)[][] = [];
-  for (const o of inf.ordenes) {
-    const base = [
-      formatearNumeroOrden(o.numero),
-      fechaCsv(o.ingresoAt),
-      o.entregadoAt ? fechaCsv(o.entregadoAt) : null,
-      formatearPatente(o.vehiculo.patente),
-      [o.vehiculo.marca, o.vehiculo.modelo, o.vehiculo.anio].filter(Boolean).join(' '),
-      ...(km ? [o.km] : []),
-      NOMBRE_ESTADO[o.estado],
-      o.motivoCliente,
-    ];
-    if (o.items.length === 0) filas.push([...base, null, null, null, ...(precios ? [null, null] : [])]);
-    for (const i of o.items) {
-      filas.push([
-        ...base,
-        i.tipo === 'mano_obra' ? 'Mano de obra' : 'Repuesto',
-        i.descripcion,
-        i.cantidad,
-        ...(precios ? [i.precioUnitario, Math.round(i.cantidad * (i.precioUnitario ?? 0))] : []),
-      ]);
-    }
-  }
-  return documentoCsv(encabezado, filas);
-}
-
-const nombreCsv = (inf: Informe) => {
-  const patente = inf.vehiculos.length === 1 ? `_${inf.vehiculos[0]!.patente}` : '';
-  return `historial${patente}_${diaChile()}.csv`;
-};
-
 /** Filtro del historial desde la query string. */
 function leerFiltro(c: Context<AppEnv>) {
   return filtroHistorialSchema.safeParse(c.req.query());
@@ -194,15 +142,6 @@ informesRoutes.get('/historial', async (c) => {
   const { clienteId, vehiculoIds, desde, hasta, precios, fotos: conFotos, km } = f.data;
   const inf = await armarInforme(c.get('db'), 'historial', { clienteId, ordenId: null, opciones: { vehiculoIds, desde, hasta, precios, fotos: conFotos, km } }, false, null);
   return inf ? c.json(inf) : noEncontrado(c);
-});
-
-informesRoutes.get('/historial.csv', async (c) => {
-  const f = leerFiltro(c);
-  if (!f.success) return datosInvalidos(c, f.error.issues);
-  const { clienteId, vehiculoIds, desde, hasta, precios, km } = f.data;
-  const inf = await armarInforme(c.get('db'), 'historial', { clienteId, ordenId: null, opciones: { vehiculoIds, desde, hasta, precios, fotos: false, km } }, false, null);
-  if (!inf) return noEncontrado(c);
-  return c.body(informeCsv(inf), 200, cabecerasCsv(nombreCsv(inf)));
 });
 
 informesRoutes.get('/entrega/:ordenId', async (c) => {
@@ -266,7 +205,7 @@ informesRoutes.post('/enlaces', async (c) => {
  */
 export const informePublicoRoutes = new Hono<AppEnv>();
 
-const LIMITES = { ver: 60, csv: 20, foto: 600 } as const;
+const LIMITES = { ver: 60, foto: 600 } as const;
 
 async function resolver(c: Context<AppEnv>, accion: keyof typeof LIMITES): Promise<InformeFila | Response> {
   const db = c.get('db');
@@ -290,13 +229,6 @@ informePublicoRoutes.get('/:token', async (c) => {
   return informe ? c.json(informe) : c.json({ error: 'enlace_invalido' }, 404);
 });
 
-informePublicoRoutes.get('/:token/csv', async (c) => {
-  const inf = await resolver(c, 'csv');
-  if (inf instanceof Response) return inf;
-  const informe = await armarInforme(c.get('db'), inf.tipo, pedidoDe(inf), true, inf.expiraAt);
-  if (!informe) return c.json({ error: 'enlace_invalido' }, 404);
-  return c.body(informeCsv(informe), 200, cabecerasCsv(nombreCsv(informe)));
-});
 
 informePublicoRoutes.get('/:token/fotos/:fotoId', async (c) => {
   const inf = await resolver(c, 'foto');

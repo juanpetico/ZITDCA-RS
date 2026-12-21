@@ -40,9 +40,6 @@ export function paramsMovimientos(f: FiltroMovimientos): URLSearchParams {
   return params;
 }
 
-/** URL del CSV con los mismos filtros (descarga directa: la cookie de sesión viaja sola). */
-export const urlCsv = (f: FiltroMovimientos) => `/api/caja/movimientos.csv?${paramsMovimientos(f)}`;
-
 export const movimientosQuery = (f: FiltroMovimientos) =>
   queryOptions({
     queryKey: clavesCaja.movimientos(f),

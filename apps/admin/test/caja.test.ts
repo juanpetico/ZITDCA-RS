@@ -123,7 +123,7 @@ describe('caja: movimientos', () => {
   });
 });
 
-describe('caja: historial y CSV', () => {
+describe('caja: historial', () => {
   it('filtra por período, tipo y medio, con totales de todo el filtro', async () => {
     const base = { categoria: 'repuesto_stock', concepto: 'Aceite' };
     await post('/api/caja/movimientos', { ...base, tipo: 'gasto', monto: 1000, medio: 'efectivo', fecha: '2026-10-10T15:00:00.000Z' });
@@ -151,26 +151,6 @@ describe('caja: historial y CSV', () => {
     const con = await json<MovimientosResponse>(await get('/api/caja/movimientos?desde=2026-09-05&hasta=2026-09-05&anulados=1'));
     expect(con.movimientos).toHaveLength(1);
     expect(con.resumen).toMatchObject({ ingresos: 0, anulados: 1 });
-  });
-
-  it('exporta CSV para Excel (BOM, punto y coma) y neutraliza fórmulas', async () => {
-    await post('/api/caja/movimientos', {
-      tipo: 'gasto',
-      categoria: 'otro',
-      concepto: '=HYPERLINK("x"); peligro',
-      monto: 3000,
-      medio: 'efectivo',
-      fecha: '2026-08-08T15:00:00.000Z',
-    });
-    const res = await get('/api/caja/movimientos.csv?desde=2026-08-08&hasta=2026-08-08');
-    expect(res.headers.get('content-type')).toContain('text/csv');
-    expect(res.headers.get('content-disposition')).toContain('caja_2026-08-08.csv');
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    // res.text() quita el BOM; se revisan los bytes.
-    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    const [encabezado, fila] = new TextDecoder().decode(bytes).trim().split('\r\n');
-    expect(encabezado).toBe('Fecha;Tipo;Categoría;Concepto;Orden;Patente;Cliente;Medio;Monto;Estado;Motivo de anulación');
-    expect(fila).toBe(`08-08-2026 11:00;Gasto;Otro;"'=HYPERLINK(""x""); peligro";;;;Efectivo;3000;Vigente;`);
   });
 });
 

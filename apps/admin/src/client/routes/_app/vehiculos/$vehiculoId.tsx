@@ -133,7 +133,7 @@ function Ficha({ vehiculo: v }: { vehiculo: VehiculoDetalle }) {
           </section>
         </div>
 
-        <HistorialOrdenes vehiculoId={v.id} />
+        <HistorialOrdenes vehiculoId={v.id} informe={{ clienteId: v.cliente.id, vehiculoId: v.id }} />
       </div>
 
       <BorrarVehiculo vehiculo={v} />

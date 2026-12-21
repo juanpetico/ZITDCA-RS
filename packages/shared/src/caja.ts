@@ -155,7 +155,7 @@ export type ResumenCaja = z.infer<typeof resumenCajaSchema>;
 export const movimientosResponseSchema = z.object({
   movimientos: z.array(movimientoSchema),
   resumen: resumenCajaSchema,
-  /** true si hay más movimientos de los que se devolvieron (el CSV trae todos). */
+  /** true si hay más movimientos de los que se devolvieron. */
   truncado: z.boolean(),
 });
 export type MovimientosResponse = z.infer<typeof movimientosResponseSchema>;

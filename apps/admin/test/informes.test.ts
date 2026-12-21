@@ -87,16 +87,6 @@ describe('informes: historial', () => {
     expect((await json<Informe>(await get(`/api/informes/historial?clienteId=${clienteId}&hasta=2020-01-01`))).ordenes).toHaveLength(0);
     expect((await get(`/api/informes/historial?clienteId=${clienteId}&desde=2026-05-01&hasta=2026-04-01`)).status).toBe(400);
   });
-
-  it('exporta CSV con una fila por ítem', async () => {
-    const res = await get(`/api/informes/historial.csv?clienteId=${clienteId}&vehiculoIds=${autoA}`);
-    expect(res.headers.get('content-disposition')).toMatch(/historial_INFA11_\d{4}-\d{2}-\d{2}\.csv/);
-    const [encabezado, ...filas] = (await res.text()).trim().split('\r\n'); // text() ya quita el BOM
-    expect(encabezado).toBe('Orden;Ingreso;Entrega;Patente;Vehículo;Km;Estado;Motivo;Tipo;Trabajo o repuesto;Cantidad;Precio unitario;Subtotal');
-    expect(filas).toHaveLength(2);
-    expect(filas[0]).toContain(';INFA·11;Mazda 3;45000;Entregado;');
-    expect(filas[0]!.endsWith(';Mano de obra;Cambio de aceite;1;30000;30000')).toBe(true);
-  });
 });
 
 describe('informes: links públicos', () => {

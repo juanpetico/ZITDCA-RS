@@ -152,7 +152,7 @@ function Ficha({ cliente: c }: { cliente: ClienteDetalle }) {
         </section>
       </div>
 
-      <HistorialOrdenes clienteId={c.id} />
+      <HistorialOrdenes clienteId={c.id} informe={{ clienteId: c.id }} />
 
       <VehiculoDialog open={dialogo} onOpenChange={setDialogo} clienteId={c.id} />
     </>
