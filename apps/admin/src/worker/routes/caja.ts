@@ -44,6 +44,7 @@ import {
 } from '@zitdcars/shared';
 import { Hono, type Context } from 'hono';
 import { nuevoId } from '../auth/crypto';
+import { cabecerasCsv, documentoCsv, fechaCsv } from '../lib/csv';
 import { contiene, noEncontrado, validarJson } from '../lib/http';
 import type { AppEnv } from '../middleware';
 
@@ -209,30 +210,12 @@ function filtrosMovimientos(c: Context<AppEnv>): Filtros {
 
 // ---- CSV ----
 
-const fechaCsv = new Intl.DateTimeFormat('es-CL', {
-  timeZone: 'America/Santiago',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-/** Campo CSV: comillas si hace falta y sin fórmulas (Excel ejecuta celdas que empiezan con = + - @). */
-function campoCsv(valor: string | number | null): string {
-  if (valor === null) return '';
-  if (typeof valor === 'number') return String(valor);
-  let v = valor;
-  if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`;
-  return /[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-}
-
 function movimientosCsv(movimientos: Movimiento[]): string {
   const encabezado = ['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Orden', 'Patente', 'Cliente', 'Medio', 'Monto', 'Estado', 'Motivo de anulación'];
-  const filas = movimientos.map((m) =>
-    [
-      fechaCsv.format(new Date(m.fecha)).replace(',', ''),
+  return documentoCsv(
+    encabezado,
+    movimientos.map((m) => [
+      fechaCsv(m.fecha),
       m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto',
       NOMBRE_CATEGORIA[m.categoria],
       m.concepto,
@@ -243,12 +226,8 @@ function movimientosCsv(movimientos: Movimiento[]): string {
       m.monto,
       m.anulado ? 'Anulado' : 'Vigente',
       m.motivoAnulacion,
-    ]
-      .map(campoCsv)
-      .join(';'),
+    ]),
   );
-  // BOM + ";" para que Excel en español lo abra con tildes y en columnas.
-  return `\uFEFF${[encabezado.join(';'), ...filas].join('\r\n')}\r\n`;
 }
 
 // ---- Rutas ----
@@ -275,11 +254,7 @@ cajaRoutes.get('/movimientos.csv', async (c) => {
   const desde = c.req.query('desde');
   const hasta = c.req.query('hasta');
   const nombre = `caja${desde ? `_${desde}` : ''}${hasta && hasta !== desde ? `_a_${hasta}` : ''}.csv`;
-  return c.body(movimientosCsv(filas.map(aMovimiento)), 200, {
-    'content-type': 'text/csv; charset=utf-8',
-    'content-disposition': `attachment; filename="${nombre}"`,
-    'cache-control': 'no-store',
-  });
+  return c.body(movimientosCsv(filas.map(aMovimiento)), 200, cabecerasCsv(nombre));
 });
 
 cajaRoutes.post('/movimientos', async (c) => {

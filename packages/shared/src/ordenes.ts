@@ -89,6 +89,7 @@ export const ordenCambiosSchema = z
     estadoRecepcion: estadoRecepcionSchema,
     entregaEstimadaAt: fechaOpcional,
     notasInternas: textoOpcional(5000),
+    proximaRevision: textoOpcional(500),
   })
   .partial();
 export type OrdenCambios = z.input<typeof ordenCambiosSchema>;
@@ -158,6 +159,7 @@ export const ordenSchema = z.object({
   entregaEstimadaAt: z.string().nullable(),
   entregadoAt: z.string().nullable(),
   notasInternas: z.string().nullable(),
+  proximaRevision: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

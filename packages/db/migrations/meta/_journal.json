@@ -43,6 +43,13 @@
       "when": 1797831813363,
       "tag": "0005_caja",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797833881478,
+      "tag": "0006_informes",
+      "breakpoints": true
     }
   ]
 }

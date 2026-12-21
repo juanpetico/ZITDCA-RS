@@ -256,6 +256,7 @@ ordenesRoutes.patch('/:id', async (c) => {
   if (datos.length) eventos.push({ tipo: 'datos', texto: `Actualizado: ${datos.join(', ')}` });
   // Las notas internas se editan seguido: no ensucian la bitácora.
   if (d.notasInternas !== undefined && d.notasInternas !== actual.notasInternas) cambios.notasInternas = d.notasInternas;
+  if (d.proximaRevision !== undefined && d.proximaRevision !== actual.proximaRevision) cambios.proximaRevision = d.proximaRevision;
 
   if (Object.keys(cambios).length > 0) {
     await db.batch([

@@ -8,6 +8,7 @@ import { buscarRoutes } from './routes/buscar';
 import { cajaRoutes, cuentaOrdenRoutes } from './routes/caja';
 import { clientesRoutes } from './routes/clientes';
 import { fotosRoutes, subirFotosRoutes } from './routes/fotos';
+import { informePublicoRoutes, informesRoutes } from './routes/informes';
 import { ordenesRoutes } from './routes/ordenes';
 import { presupuestosRoutes } from './routes/presupuestos';
 import { publicoRoutes } from './routes/publico';
@@ -18,8 +19,8 @@ import { vehiculosRoutes } from './routes/vehiculos';
  * (también las rutas inexistentes: sin sesión responden 401, no 404).
  */
 const RUTAS_PUBLICAS = new Set(['/api/health', '/api/auth/config', '/api/auth/login']);
-/** Links públicos con token (presupuestos): sin sesión, con su propio rate limit. */
-const esPublica = (path: string) => RUTAS_PUBLICAS.has(path) || path.startsWith('/api/p/');
+/** Links públicos con token (presupuestos e informes): sin sesión, con su propio rate limit. */
+const esPublica = (path: string) => RUTAS_PUBLICAS.has(path) || path.startsWith('/api/p/') || path.startsWith('/api/i/');
 
 const app = new Hono<AppEnv>().basePath('/api');
 
@@ -72,6 +73,8 @@ app.route('/caja', cajaRoutes);
 app.route('/fotos', fotosRoutes);
 app.route('/presupuestos', presupuestosRoutes);
 app.route('/p', publicoRoutes);
+app.route('/informes', informesRoutes);
+app.route('/i', informePublicoRoutes);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 

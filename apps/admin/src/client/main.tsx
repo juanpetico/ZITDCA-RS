@@ -10,7 +10,7 @@ import './styles.css';
 function alPerderSesion(error: unknown) {
   if (!(error instanceof ApiError) || error.status !== 401) return;
   const { pathname, href } = router.state.location;
-  if (pathname === '/login' || pathname.startsWith('/p/')) return;
+  if (pathname === '/login' || pathname.startsWith('/p/') || pathname.startsWith('/i/')) return;
   queryClient.setQueryData(sesionQuery.queryKey, null);
   void router.navigate({ to: '/login', search: { redirect: href }, replace: true });
 }

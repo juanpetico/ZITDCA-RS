@@ -123,6 +123,8 @@ export const ordenes = sqliteTable(
     entregaEstimadaAt: text('entrega_estimada_at'),
     entregadoAt: text('entregado_at'),
     notasInternas: text('notas_internas'),
+    /** Recomendación para la próxima visita; sale en el informe de entrega. */
+    proximaRevision: text('proxima_revision'),
     createdAt: text('created_at').notNull().default(ahora),
     updatedAt: text('updated_at').notNull().default(ahora),
   },
@@ -160,7 +162,7 @@ export const ordenEventos = sqliteTable(
       .notNull()
       .references(() => ordenes.id, { onDelete: 'cascade' }),
     tipo: text('tipo', {
-      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos', 'presupuesto', 'pago'],
+      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos', 'presupuesto', 'pago', 'informe'],
     }).notNull(),
     texto: text('texto').notNull(),
     createdAt: text('created_at').notNull().default(ahora),
@@ -317,6 +319,39 @@ export const cierresCaja = sqliteTable(
   ],
 );
 
+/** Opciones guardadas con cada link de informe (qué se comparte). */
+export type OpcionesInformeFila = {
+  vehiculoIds: string[] | null;
+  desde: string | null;
+  hasta: string | null;
+  precios: boolean;
+  fotos: boolean;
+  km: boolean;
+};
+
+/**
+ * Links públicos de informes (/i/<token>): el historial de un cliente o el informe de entrega
+ * de una orden. Mismo esquema que el presupuesto: solo el hash del token, vencimiento y
+ * anulación. Los datos se leen al abrir el link (no es una copia congelada).
+ */
+export const informes = sqliteTable(
+  'informes',
+  {
+    id: text('id').primaryKey(),
+    tipo: text('tipo', { enum: ['historial', 'entrega'] }).notNull(),
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id, { onDelete: 'restrict' }),
+    ordenId: text('orden_id').references(() => ordenes.id, { onDelete: 'restrict' }),
+    opciones: text('opciones', { mode: 'json' }).$type<OpcionesInformeFila>().notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiraAt: text('expira_at').notNull(),
+    anulado: integer('anulado', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [uniqueIndex('informes_token_idx').on(t.tokenHash), index('informes_orden_idx').on(t.ordenId), index('informes_cliente_idx').on(t.clienteId)],
+);
+
 /** Rate limit de ventana fija para rutas públicas (clave = ruta + IP). */
 export const limitesUso = sqliteTable('limites_uso', {
   clave: text('clave').primaryKey(),
@@ -379,3 +414,4 @@ export type PresupuestoItemFila = typeof presupuestoItems.$inferSelect;
 export type AprobacionFila = typeof aprobaciones.$inferSelect;
 export type MovimientoCajaFila = typeof movimientosCaja.$inferSelect;
 export type CierreCajaFila = typeof cierresCaja.$inferSelect;
+export type InformeFila = typeof informes.$inferSelect;

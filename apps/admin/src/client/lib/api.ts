@@ -121,6 +121,8 @@ export function mensajeDeError(e: unknown): string {
       return 'Esa orden está cancelada: no se le pueden cargar pagos ni gastos.';
     case 'ya_anulado':
       return 'Ya estaba anulado.';
+    case 'informe_vacio':
+      return 'No hay trabajos con esos filtros: no hay nada que compartir.';
     case 'no_autenticado':
       return 'Tu sesión terminó. Vuelve a iniciar sesión.';
     default:
