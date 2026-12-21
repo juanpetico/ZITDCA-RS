@@ -5,3 +5,4 @@ export * from './health';
 export * from './ordenes';
 export * from './patente';
 export * from './presupuestos';
+export * from './caja';

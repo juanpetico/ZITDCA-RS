@@ -160,7 +160,7 @@ export const ordenEventos = sqliteTable(
       .notNull()
       .references(() => ordenes.id, { onDelete: 'cascade' }),
     tipo: text('tipo', {
-      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos', 'presupuesto'],
+      enum: ['creada', 'estado', 'falta_repuesto', 'elevador', 'item', 'foto', 'nota', 'datos', 'presupuesto', 'pago'],
     }).notNull(),
     texto: text('texto').notNull(),
     createdAt: text('created_at').notNull().default(ahora),
@@ -259,6 +259,64 @@ export const aprobaciones = sqliteTable(
   (t) => [index('aprobaciones_presupuesto_idx').on(t.presupuestoId)],
 );
 
+export const TIPOS_MOVIMIENTO = ['ingreso', 'gasto'] as const;
+export const CATEGORIAS_MOVIMIENTO = ['pago_ot', 'abono', 'repuesto_ot', 'repuesto_stock', 'otro'] as const;
+export const MEDIOS_PAGO = ['efectivo', 'transferencia', 'debito', 'credito'] as const;
+
+/**
+ * Caja: ingresos (pago o abono a una orden, u otro) y gastos (repuesto para una orden, para
+ * stock, u otro). `fecha` es el instante en UTC; `dia` es la fecha en Chile (YYYY-MM-DD), para
+ * filtrar por día sin calcular husos en SQL. No se borran: se anulan con motivo.
+ */
+export const movimientosCaja = sqliteTable(
+  'movimientos_caja',
+  {
+    id: text('id').primaryKey(),
+    fecha: text('fecha').notNull(),
+    dia: text('dia').notNull(),
+    tipo: text('tipo', { enum: TIPOS_MOVIMIENTO }).notNull(),
+    categoria: text('categoria', { enum: CATEGORIAS_MOVIMIENTO }).notNull(),
+    monto: integer('monto').notNull(),
+    medio: text('medio', { enum: MEDIOS_PAGO }).notNull(),
+    ordenId: text('orden_id').references(() => ordenes.id, { onDelete: 'restrict' }),
+    concepto: text('concepto'),
+    anulado: integer('anulado', { mode: 'boolean' }).notNull().default(false),
+    motivoAnulacion: text('motivo_anulacion'),
+    anuladoAt: text('anulado_at'),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [index('movimientos_caja_dia_idx').on(t.dia), index('movimientos_caja_orden_idx').on(t.ordenId)],
+);
+
+/**
+ * Cierre de caja diario: efectivo esperado (fondo inicial + ingresos − gastos en efectivo del
+ * día) contra el contado. Un día cerrado no admite movimientos nuevos ni anulaciones; para
+ * corregir, se anula el cierre (con motivo) y se vuelve a cerrar.
+ */
+export const cierresCaja = sqliteTable(
+  'cierres_caja',
+  {
+    id: text('id').primaryKey(),
+    dia: text('dia').notNull(),
+    fondoInicial: integer('fondo_inicial').notNull(),
+    ingresosEfectivo: integer('ingresos_efectivo').notNull(),
+    gastosEfectivo: integer('gastos_efectivo').notNull(),
+    efectivoEsperado: integer('efectivo_esperado').notNull(),
+    efectivoContado: integer('efectivo_contado').notNull(),
+    diferencia: integer('diferencia').notNull(),
+    nota: text('nota'),
+    anulado: integer('anulado', { mode: 'boolean' }).notNull().default(false),
+    motivoAnulacion: text('motivo_anulacion'),
+    anuladoAt: text('anulado_at'),
+    createdAt: text('created_at').notNull().default(ahora),
+  },
+  (t) => [
+    // Un solo cierre vigente por día; los anulados quedan como historial.
+    uniqueIndex('cierres_caja_dia_vigente_idx').on(t.dia).where(sql`${t.anulado} = 0`),
+    index('cierres_caja_dia_idx').on(t.dia),
+  ],
+);
+
 /** Rate limit de ventana fija para rutas públicas (clave = ruta + IP). */
 export const limitesUso = sqliteTable('limites_uso', {
   clave: text('clave').primaryKey(),
@@ -278,6 +336,7 @@ export const ordenesRelaciones = relations(ordenes, ({ one, many }) => ({
   eventos: many(ordenEventos),
   fotos: many(fotos),
   presupuestos: many(presupuestos),
+  movimientos: many(movimientosCaja),
 }));
 export const presupuestosRelaciones = relations(presupuestos, ({ one, many }) => ({
   cliente: one(clientes, { fields: [presupuestos.clienteId], references: [clientes.id] }),
@@ -298,6 +357,9 @@ export const ordenItemsRelaciones = relations(ordenItems, ({ one }) => ({
 export const ordenEventosRelaciones = relations(ordenEventos, ({ one }) => ({
   orden: one(ordenes, { fields: [ordenEventos.ordenId], references: [ordenes.id] }),
 }));
+export const movimientosCajaRelaciones = relations(movimientosCaja, ({ one }) => ({
+  orden: one(ordenes, { fields: [movimientosCaja.ordenId], references: [ordenes.id] }),
+}));
 export const fotosRelaciones = relations(fotos, ({ one }) => ({
   orden: one(ordenes, { fields: [fotos.ordenId], references: [ordenes.id] }),
 }));
@@ -315,3 +377,5 @@ export type FotoFila = typeof fotos.$inferSelect;
 export type PresupuestoFila = typeof presupuestos.$inferSelect;
 export type PresupuestoItemFila = typeof presupuestoItems.$inferSelect;
 export type AprobacionFila = typeof aprobaciones.$inferSelect;
+export type MovimientoCajaFila = typeof movimientosCaja.$inferSelect;
+export type CierreCajaFila = typeof cierresCaja.$inferSelect;

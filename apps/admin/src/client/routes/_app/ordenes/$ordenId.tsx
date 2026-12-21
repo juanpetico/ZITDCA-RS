@@ -27,6 +27,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Campo } from '@/components/campo';
 import { FichaCargando, FichaError } from '@/components/estado-carga';
+import { PagosOrden } from '@/components/caja/pagos-orden';
 import { Bitacora } from '@/components/ordenes/bitacora';
 import { EstadoBadge } from '@/components/ordenes/estado-orden';
 import { FotosOrden } from '@/components/ordenes/fotos-orden';
@@ -200,6 +201,7 @@ function Orden({ orden: o }: { orden: OrdenDetalle }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
           <ItemsOrden orden={o} />
+          <PagosOrden orden={o} />
           <PresupuestosOrden orden={o} />
           {/* Recién recibida y sin fotos: en el celular las fotos van primero. */}
           <div className={cn(o.fotos.length === 0 && 'order-first lg:order-none')}>

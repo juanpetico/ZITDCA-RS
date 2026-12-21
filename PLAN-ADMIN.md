@@ -231,10 +231,19 @@ Cada fase termina desplegada en staging y probada desde el celular.
 > - Un presupuesto ya respondido no se edita; si el cliente cambia de opinión, se hace otro.
 
 ### Fase 5 — Caja y pagos con historial
-- [ ] Ingresos (pago total o abono a una orden) y gastos (repuesto cargado a una orden o para stock)
-- [ ] Historial filtrable por período; anular con motivo (nunca borrar)
-- [ ] Saldos pendientes por orden; cierre de caja diario (efectivo esperado vs. contado)
-- [ ] Exportar el historial a CSV
+- [x] Ingresos (pago total o abono a una orden) y gastos (repuesto cargado a una orden o para stock)
+- [x] Historial filtrable por período; anular con motivo (nunca borrar)
+- [x] Saldos pendientes por orden; cierre de caja diario (efectivo esperado vs. contado)
+- [x] Exportar el historial a CSV
+
+> Probada en local (escritorio y vista de celular); falta desplegarla en staging. Notas:
+> - Cada movimiento guarda `fecha` (instante UTC) y `dia` (fecha en Chile), para filtrar y cerrar por día sin calcular husos en SQL.
+> - Efectivo esperado = fondo inicial + ingresos en efectivo − gastos en efectivo del día. El fondo se propone con lo contado en el último cierre.
+> - Un día cerrado no admite movimientos nuevos ni anulaciones. Para corregir, se anula el cierre (con motivo) y se cierra de nuevo; el cierre anulado queda en el historial.
+> - El saldo de la orden = total de ítems − ingresos vigentes. Se permite cobrar de más (queda "a favor"); la pantalla avisa. Los gastos de repuestos cargados a la orden no cambian el saldo.
+> - No se cargan pagos ni gastos a una orden cancelada.
+> - El CSV usa `;` y BOM para que Excel en español lo abra bien, y neutraliza celdas que empiezan con `=`, `+`, `-` o `@`.
+> - "Por cobrar" lista primero las órdenes ya entregadas con saldo (deudas) y después las activas.
 
 ### Fase 6 — Historial e informes exportables
 - [ ] Historial por vehículo y por cliente o empresa

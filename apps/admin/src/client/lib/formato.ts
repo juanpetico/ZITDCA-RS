@@ -58,3 +58,41 @@ export function describirDispositivo(ua: string | null): { texto: string; movil:
   if (!so && !navegador) return { texto: 'Dispositivo desconocido', movil };
   return { texto: [navegador, so].filter(Boolean).join(' en '), movil };
 }
+
+/** "2026-12-20T18:45" en hora local, para <input type="datetime-local">. */
+export function ahoraLocal(): string {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+/** "14:30" en hora de Chile. */
+export function hora(iso: string): string {
+  return new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA }).format(new Date(iso));
+}
+
+/** "2026-12-21" → "domingo 21 de diciembre" (o con año si no es el actual). */
+export function nombreDia(dia: string): string {
+  const fecha = new Date(`${dia}T12:00:00Z`);
+  const conAnio = dia.slice(0, 4) !== String(new Date().getFullYear());
+  return new Intl.DateTimeFormat('es-CL', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(conAnio ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(fecha);
+}
+
+/** Suma días a una fecha "YYYY-MM-DD". */
+export function sumarDias(dia: string, n: number): string {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "45000" o "45.000" → "45.000" mientras se escribe un monto en pesos. */
+export function formatearMontoInput(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 9);
+  return digitos ? Number(digitos).toLocaleString('es-CL') : '';
+}

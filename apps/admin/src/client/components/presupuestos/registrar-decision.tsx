@@ -9,11 +9,13 @@ import { CameraIcon, CheckIcon, Loader2Icon, PenLineIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Campo } from '@/components/campo';
+import { Opciones } from '@/components/opciones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, mensajeDeError } from '@/lib/api';
+import { ahoraLocal } from '@/lib/formato';
 import { comprimirFoto } from '@/lib/imagen';
 import { useRegistrarDecision, useSubirRespaldo } from '@/lib/presupuestos';
 import { cn } from '@/lib/utils';
@@ -25,45 +27,6 @@ const DECISIONES: { valor: Decision; texto: string }[] = [
   { valor: 'rechazado', texto: 'Rechazó' },
 ];
 const MEDIOS: Exclude<Medio, 'link'>[] = ['presencial', 'llamada', 'whatsapp'];
-
-/** "2026-12-20T18:45" en hora local, para <input type="datetime-local">. */
-function ahoraLocal() {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
-}
-
-function Opciones<T extends string>({
-  etiqueta,
-  opciones,
-  valor,
-  onCambio,
-}: {
-  etiqueta: string;
-  opciones: { valor: T; texto: string }[];
-  valor: T;
-  onCambio(v: T): void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={etiqueta} className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-sidebar p-1">
-      {opciones.map((o) => (
-        <button
-          key={o.valor}
-          type="button"
-          role="radio"
-          aria-checked={valor === o.valor}
-          onClick={() => onCambio(o.valor)}
-          className={cn(
-            'min-h-9 rounded-md px-2 text-sm font-semibold transition-colors',
-            valor === o.valor ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground hover:bg-white/5',
-          )}
-        >
-          {o.texto}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /**
  * Respuesta del cliente que llegó por fuera del link (en persona, llamada o WhatsApp),

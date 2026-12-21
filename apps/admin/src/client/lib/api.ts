@@ -115,6 +115,12 @@ export function mensajeDeError(e: unknown): string {
       return 'Este link venció. Pide al taller que te envíe uno nuevo.';
     case 'demasiadas_solicitudes':
       return 'Demasiadas solicitudes seguidas. Espera unos minutos e intenta de nuevo.';
+    case 'dia_cerrado':
+      return 'La caja de ese día ya está cerrada. Para corregirla, anula el cierre primero.';
+    case 'orden_cancelada':
+      return 'Esa orden está cancelada: no se le pueden cargar pagos ni gastos.';
+    case 'ya_anulado':
+      return 'Ya estaba anulado.';
     case 'no_autenticado':
       return 'Tu sesión terminó. Vuelve a iniciar sesión.';
     default:
