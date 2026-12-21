@@ -1,8 +1,9 @@
 import { and, eq, fotos, ordenEventos, ordenes } from '@zitdcars/db';
 import { tipoFotoSchema, type TipoFoto } from '@zitdcars/shared';
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { nuevoId } from '../auth/crypto';
-import { noEncontrado } from '../lib/http';
+import { noEncontrado, validarJson } from '../lib/http';
 import { extension, tipoImagen } from '../lib/imagen';
 import type { AppEnv } from '../middleware';
 import { detalleOrden } from './ordenes';
@@ -92,6 +93,30 @@ fotosRoutes.get('/:id', async (c) => {
     'Cache-Control': 'private, max-age=31536000, immutable',
     'Content-Disposition': 'inline',
   });
+});
+
+/** Cambiar de qué momento es una foto (p. ej. se subió como "Antes" y era "Después"). */
+const cambioTipoSchema = z.object({ tipo: z.enum(['recepcion', 'antes', 'despues'], 'Tipo de foto inválido') });
+
+fotosRoutes.patch('/:id', async (c) => {
+  const db = c.get('db');
+  const v = await validarJson(c, cambioTipoSchema);
+  if (!v.ok) return v.res;
+  const foto = await db.query.fotos.findFirst({ where: eq(fotos.id, c.req.param('id')) });
+  if (!foto) return noEncontrado(c);
+  if (foto.tipo !== v.data.tipo) {
+    await db.batch([
+      db.update(fotos).set({ tipo: v.data.tipo }).where(eq(fotos.id, foto.id)),
+      db.insert(ordenEventos).values({
+        id: nuevoId(),
+        ordenId: foto.ordenId,
+        tipo: 'foto',
+        texto: `Foto cambiada de ${NOMBRE_TIPO[foto.tipo]} a ${NOMBRE_TIPO[v.data.tipo]}`,
+        createdAt: new Date().toISOString(),
+      }),
+    ]);
+  }
+  return c.json(await detalleOrden(db, foto.ordenId));
 });
 
 fotosRoutes.delete('/:id', async (c) => {
