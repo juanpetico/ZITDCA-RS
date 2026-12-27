@@ -17,18 +17,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.2.8",
-    "@fontsource/oswald": "^5.2.8",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/oswald": "^5.3.1",
     "@tanstack/react-query": "^5.108.9",
-    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-router": "^1.172.1",
     "@zitdcars/db": "workspace:*",
     "@zitdcars/shared": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
-    "hono": "^4.13.27",
-    "lucide-react": "^1.94.0",
+    "hono": "^4.13.28",
+    "lucide-react": "^1.96.0",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
@@ -40,20 +40,20 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.3",
-    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/router-plugin": "^1.170.1",
+    "@tanstack/router-plugin": "^1.170.3",
     "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
